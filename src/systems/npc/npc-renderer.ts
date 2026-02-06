@@ -1,0 +1,203 @@
+// ── NPC Sprite Rendering ──
+// Generates colored NPC sprites and renders them with name labels
+
+import type { NpcState, Direction } from '../../types/index.js';
+import { getNpcs, getNpcPixelX, getNpcPixelY, NPC_STEP_FRAMES } from './npc-engine.js';
+import { getCameraX, getCameraY } from '../map/map-engine.js';
+
+const SPRITE_W = 16;
+const SPRITE_H = 24;
+const TILE_SIZE = 16;
+
+// Cache generated sprite images per NPC color
+const spriteCache = new Map<string, HTMLImageElement>();
+
+const DIR_ROW: Record<Direction, number> = {
+  down: 0,
+  left: 1,
+  right: 2,
+  up: 3,
+};
+
+/** Parse hex color to RGB */
+function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const val = parseInt(hex.slice(1), 16);
+  return { r: (val >> 16) & 0xff, g: (val >> 8) & 0xff, b: val & 0xff };
+}
+
+/** Darken a color by a factor */
+function darken(hex: string, factor: number): string {
+  const { r, g, b } = hexToRgb(hex);
+  const dr = Math.floor(r * factor);
+  const dg = Math.floor(g * factor);
+  const db = Math.floor(b * factor);
+  return `rgb(${dr},${dg},${db})`;
+}
+
+/** Lighten a color toward white */
+function lighten(hex: string, factor: number): string {
+  const { r, g, b } = hexToRgb(hex);
+  const lr = Math.floor(r + (255 - r) * factor);
+  const lg = Math.floor(g + (255 - g) * factor);
+  const lb = Math.floor(b + (255 - b) * factor);
+  return `rgb(${lr},${lg},${lb})`;
+}
+
+/** Draw an NPC character frame */
+function drawNpcCharacter(
+  ctx: CanvasRenderingContext2D,
+  ox: number,
+  oy: number,
+  color: string,
+  direction: Direction,
+  frame: 'stand' | 'walkA' | 'walkB'
+): void {
+  const legShift = frame === 'walkA' ? -1 : frame === 'walkB' ? 1 : 0;
+
+  // Body (accent color)
+  ctx.fillStyle = color;
+  ctx.fillRect(ox + 3, oy + 10, 10, 8);
+
+  // Legs (darker accent)
+  ctx.fillStyle = darken(color, 0.6);
+  ctx.fillRect(ox + 4 + legShift, oy + 18, 3, 5);
+  ctx.fillRect(ox + 9 - legShift, oy + 18, 3, 5);
+
+  // Shoes (dark)
+  ctx.fillStyle = darken(color, 0.35);
+  ctx.fillRect(ox + 4 + legShift, oy + 22, 3, 2);
+  ctx.fillRect(ox + 9 - legShift, oy + 22, 3, 2);
+
+  // Head (skin)
+  ctx.fillStyle = '#f0c8a0';
+  ctx.fillRect(ox + 4, oy + 2, 8, 8);
+
+  // Hair (lighter accent)
+  ctx.fillStyle = lighten(color, 0.4);
+
+  if (direction === 'down') {
+    ctx.fillRect(ox + 3, oy + 1, 10, 3);
+    ctx.fillRect(ox + 4, oy + 0, 8, 2);
+    ctx.fillStyle = '#202020';
+    ctx.fillRect(ox + 5, oy + 5, 2, 2);
+    ctx.fillRect(ox + 9, oy + 5, 2, 2);
+  } else if (direction === 'up') {
+    ctx.fillRect(ox + 3, oy + 0, 10, 5);
+    ctx.fillRect(ox + 4, oy + 5, 8, 2);
+  } else if (direction === 'left') {
+    ctx.fillRect(ox + 3, oy + 0, 8, 4);
+    ctx.fillRect(ox + 2, oy + 2, 3, 2);
+    ctx.fillStyle = '#202020';
+    ctx.fillRect(ox + 5, oy + 5, 2, 2);
+  } else {
+    ctx.fillRect(ox + 5, oy + 0, 8, 4);
+    ctx.fillRect(ox + 11, oy + 2, 3, 2);
+    ctx.fillStyle = '#202020';
+    ctx.fillRect(ox + 9, oy + 5, 2, 2);
+  }
+
+  // Arms (skin)
+  ctx.fillStyle = '#f0c8a0';
+  if (frame === 'stand') {
+    ctx.fillRect(ox + 2, oy + 11, 2, 5);
+    ctx.fillRect(ox + 12, oy + 11, 2, 5);
+  } else if (frame === 'walkA') {
+    ctx.fillRect(ox + 1, oy + 10, 2, 5);
+    ctx.fillRect(ox + 13, oy + 12, 2, 5);
+  } else {
+    ctx.fillRect(ox + 1, oy + 12, 2, 5);
+    ctx.fillRect(ox + 13, oy + 10, 2, 5);
+  }
+}
+
+/** Generate a spritesheet for an NPC with the given accent color */
+function generateNpcSprite(color: string): HTMLImageElement {
+  const cached = spriteCache.get(color);
+  if (cached) return cached;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = SPRITE_W * 4;
+  canvas.height = SPRITE_H * 4;
+  const ctx = canvas.getContext('2d')!;
+
+  const directions: Direction[] = ['down', 'left', 'right', 'up'];
+  const frames: Array<'stand' | 'walkA' | 'walkB'> = ['stand', 'walkA', 'walkB'];
+
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 3; col++) {
+      drawNpcCharacter(ctx, col * SPRITE_W, row * SPRITE_H, color, directions[row], frames[col]);
+    }
+    // Col 3 = stand duplicate
+    drawNpcCharacter(ctx, 3 * SPRITE_W, row * SPRITE_H, color, directions[row], 'stand');
+  }
+
+  const img = new Image();
+  img.src = canvas.toDataURL();
+  spriteCache.set(color, img);
+  return img;
+}
+
+/** Get walk animation frame column for an NPC */
+function getNpcFrameCol(npc: NpcState): number {
+  if (!npc.isMoving) return 0;
+  const half = Math.floor(NPC_STEP_FRAMES / 2);
+  const inFirstHalf = npc.moveProgress < half;
+  if (npc.stepCount % 2 === 0) {
+    return inFirstHalf ? 1 : 2;
+  } else {
+    return inFirstHalf ? 2 : 1;
+  }
+}
+
+/** Draw outlined pixel text (white text with dark outline) */
+function drawLabel(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number): void {
+  ctx.font = '5px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+
+  // Dark outline (1px in 4 directions)
+  ctx.fillStyle = '#181818';
+  ctx.fillText(text, cx - 1, y);
+  ctx.fillText(text, cx + 1, y);
+  ctx.fillText(text, cx, y - 1);
+  ctx.fillText(text, cx, y + 1);
+
+  // White text
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, cx, y);
+}
+
+/** Render all NPCs on screen */
+export function renderNpcs(ctx: CanvasRenderingContext2D): void {
+  const camX = getCameraX();
+  const camY = getCameraY();
+
+  for (const npc of getNpcs()) {
+    const sprite = generateNpcSprite(npc.color);
+    const row = DIR_ROW[npc.facing];
+    const col = getNpcFrameCol(npc);
+
+    const sx = col * SPRITE_W;
+    const sy = row * SPRITE_H;
+
+    const worldX = getNpcPixelX(npc);
+    const worldY = getNpcPixelY(npc);
+
+    // Screen position (feet aligned to tile)
+    const screenX = worldX - camX;
+    const screenY = worldY - camY - (SPRITE_H - TILE_SIZE);
+
+    // Only render if on screen
+    if (screenX > -SPRITE_W && screenX < 240 + SPRITE_W &&
+        screenY > -SPRITE_H && screenY < 160 + SPRITE_H) {
+      ctx.drawImage(
+        sprite,
+        sx, sy, SPRITE_W, SPRITE_H,
+        screenX, screenY, SPRITE_W, SPRITE_H
+      );
+
+      // Name label above sprite
+      drawLabel(ctx, npc.name, screenX + SPRITE_W / 2, screenY - 1);
+    }
+  }
+}

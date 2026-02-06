@@ -5,8 +5,10 @@
 import { gameState } from '../../core/state.js';
 import { isPressed, isJustPressed } from '../../core/input.js';
 import type { GameButton } from '../../core/input.js';
-import { isPassable } from '../map/collision.js';
+import { canMoveTo, registerOccupant, updateOccupant } from '../map/collision.js';
 import type { Direction } from '../../types/index.js';
+
+const PLAYER_ID = 'player';
 
 const TILE_SIZE = 16;
 const STEP_FRAMES = 12; // ~200ms at 60fps
@@ -46,7 +48,7 @@ function tryStep(dir: Direction): boolean {
 
   gameState.player.facing = dir;
 
-  if (!isPassable(nx, ny)) return false;
+  if (!canMoveTo(nx, ny, PLAYER_ID)) return false;
 
   // Begin step
   sourceX = gameState.player.x;
@@ -60,6 +62,11 @@ function tryStep(dir: Direction): boolean {
   return true;
 }
 
+/** Register player's initial position as an occupant */
+export function initPlayerOccupant(): void {
+  registerOccupant(PLAYER_ID, gameState.player.x, gameState.player.y);
+}
+
 /** Call once per game tick */
 export function updateMovement(): void {
   if (moving) {
@@ -69,6 +76,7 @@ export function updateMovement(): void {
       // Step complete — snap to target tile
       gameState.player.x = targetX;
       gameState.player.y = targetY;
+      updateOccupant(PLAYER_ID, targetX, targetY);
       moving = false;
       gameState.player.isMoving = false;
 

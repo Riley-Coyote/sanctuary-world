@@ -127,6 +127,37 @@ export interface BattleState {
 
 export type GameScene = 'overworld' | 'battle' | 'menu' | 'dialogue' | 'title';
 
+export interface ResidentData {
+  id: string;
+  name: string;
+  color: string;
+  tileX: number;
+  tileY: number;
+  facing: Direction;
+  wanderPattern: 'stationary' | 'local' | 'village';
+  personality: string;
+}
+
+export interface NpcState {
+  id: string;
+  name: string;
+  color: string;
+  tileX: number;
+  tileY: number;
+  homeTileX: number;
+  homeTileY: number;
+  facing: Direction;
+  isMoving: boolean;
+  moveProgress: number;
+  sourceTileX: number;
+  sourceTileY: number;
+  targetTileX: number;
+  targetTileY: number;
+  wanderPattern: 'stationary' | 'local' | 'village';
+  wanderCooldown: number;
+  stepCount: number;
+}
+
 export interface GameState {
   currentScene: GameScene;
   player: PlayerState;

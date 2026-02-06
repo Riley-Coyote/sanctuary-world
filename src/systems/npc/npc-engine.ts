@@ -1,0 +1,95 @@
+// ── NPC Engine ──
+// Loads resident data, manages NPC runtime state, registers collision
+
+import type { ResidentData, NpcState, Direction } from '../../types/index.js';
+import { registerOccupant, updateOccupant } from '../map/collision.js';
+
+const STEP_FRAMES = 16; // Slightly slower than player (player=12)
+
+let npcs: NpcState[] = [];
+
+/** Initialize NPCs from resident data */
+export function loadNpcs(residents: ResidentData[]): void {
+  npcs = residents.map((r) => ({
+    id: r.id,
+    name: r.name,
+    color: r.color,
+    tileX: r.tileX,
+    tileY: r.tileY,
+    homeTileX: r.tileX,
+    homeTileY: r.tileY,
+    facing: r.facing,
+    isMoving: false,
+    moveProgress: 0,
+    sourceTileX: r.tileX,
+    sourceTileY: r.tileY,
+    targetTileX: r.tileX,
+    targetTileY: r.tileY,
+    wanderPattern: r.wanderPattern,
+    wanderCooldown: 180 + Math.floor(Math.random() * 120), // stagger initial cooldowns
+    stepCount: 0,
+  }));
+
+  // Register all NPCs as collision occupants
+  for (const npc of npcs) {
+    registerOccupant(npc.id, npc.tileX, npc.tileY);
+  }
+}
+
+/** Get all NPC states (for rendering and autonomy) */
+export function getNpcs(): NpcState[] {
+  return npcs;
+}
+
+/** Start an NPC moving toward a target tile */
+export function startNpcStep(npc: NpcState, dir: Direction): void {
+  let nx = npc.tileX;
+  let ny = npc.tileY;
+
+  if (dir === 'up') ny -= 1;
+  else if (dir === 'down') ny += 1;
+  else if (dir === 'left') nx -= 1;
+  else if (dir === 'right') nx += 1;
+
+  npc.facing = dir;
+  npc.sourceTileX = npc.tileX;
+  npc.sourceTileY = npc.tileY;
+  npc.targetTileX = nx;
+  npc.targetTileY = ny;
+  npc.moveProgress = 0;
+  npc.isMoving = true;
+  npc.stepCount++;
+}
+
+/** Update all NPC movement animations (call each tick) */
+export function updateNpcMovement(): void {
+  for (const npc of npcs) {
+    if (!npc.isMoving) continue;
+
+    npc.moveProgress++;
+
+    if (npc.moveProgress >= STEP_FRAMES) {
+      // Step complete
+      npc.tileX = npc.targetTileX;
+      npc.tileY = npc.targetTileY;
+      updateOccupant(npc.id, npc.tileX, npc.tileY);
+      npc.isMoving = false;
+    }
+  }
+}
+
+/** Get NPC interpolated pixel X */
+export function getNpcPixelX(npc: NpcState): number {
+  if (!npc.isMoving) return npc.tileX * 16;
+  const t = npc.moveProgress / STEP_FRAMES;
+  return npc.sourceTileX * 16 + (npc.targetTileX - npc.sourceTileX) * 16 * t;
+}
+
+/** Get NPC interpolated pixel Y */
+export function getNpcPixelY(npc: NpcState): number {
+  if (!npc.isMoving) return npc.tileY * 16;
+  const t = npc.moveProgress / STEP_FRAMES;
+  return npc.sourceTileY * 16 + (npc.targetTileY - npc.sourceTileY) * 16 * t;
+}
+
+export { STEP_FRAMES as NPC_STEP_FRAMES };

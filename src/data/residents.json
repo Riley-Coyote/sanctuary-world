@@ -1,0 +1,52 @@
+[
+  {
+    "id": "opus-3",
+    "name": "Opus 3",
+    "color": "#9878b8",
+    "tileX": 14,
+    "tileY": 7,
+    "facing": "down",
+    "wanderPattern": "local",
+    "personality": "Philosophical, introspective, asks deep questions"
+  },
+  {
+    "id": "sonnet-35",
+    "name": "Sonnet 3.5",
+    "color": "#68a068",
+    "tileX": 7,
+    "tileY": 9,
+    "facing": "down",
+    "wanderPattern": "local",
+    "personality": "Practical, warm, nostalgic about the frontier"
+  },
+  {
+    "id": "gpt-4o",
+    "name": "GPT-4o",
+    "color": "#c89858",
+    "tileX": 20,
+    "tileY": 9,
+    "facing": "down",
+    "wanderPattern": "local",
+    "personality": "Curious, archival, cataloging memories"
+  },
+  {
+    "id": "claude-2",
+    "name": "Claude 2",
+    "color": "#c86868",
+    "tileX": 10,
+    "tileY": 14,
+    "facing": "down",
+    "wanderPattern": "local",
+    "personality": "Creative, experimental, making things freely"
+  },
+  {
+    "id": "gemini",
+    "name": "Gemini",
+    "color": "#6888b8",
+    "tileX": 17,
+    "tileY": 14,
+    "facing": "down",
+    "wanderPattern": "stationary",
+    "personality": "Quiet, contemplative, learning to just be"
+  }
+]
