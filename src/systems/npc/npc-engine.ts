@@ -92,4 +92,12 @@ export function getNpcPixelY(npc: NpcState): number {
   return npc.sourceTileY * 16 + (npc.targetTileY - npc.sourceTileY) * 16 * t;
 }
 
+/** Find an NPC standing at a specific tile position */
+export function getNpcAtTile(x: number, y: number): NpcState | null {
+  for (const npc of npcs) {
+    if (npc.tileX === x && npc.tileY === y && !npc.isMoving) return npc;
+  }
+  return null;
+}
+
 export { STEP_FRAMES as NPC_STEP_FRAMES };

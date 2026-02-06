@@ -7,9 +7,11 @@ import { gameState } from './core/state.js';
 import { loadMap, updateCameraPixel, renderMap } from './systems/map/map-engine.js';
 import { updateMovement, getPlayerPixelX, getPlayerPixelY, initPlayerOccupant } from './systems/player/movement.js';
 import { renderPlayer } from './systems/player/animations.js';
+import { updateInteractions } from './systems/player/interactions.js';
 import { loadNpcs } from './systems/npc/npc-engine.js';
 import { updateNpcAutonomy } from './systems/npc/npc-autonomy.js';
 import { renderNpcs } from './systems/npc/npc-renderer.js';
+import { updateDialogue, renderDialogue } from './systems/dialogue/dialogue-manager.js';
 import sanctuaryVillageData from './data/maps/sanctuary-village.json';
 import residentsData from './data/residents.json';
 import type { MapData, ResidentData } from './types/index.js';
@@ -34,13 +36,17 @@ function init(): void {
   initPlayerOccupant();
 
   setUpdate((_dt: number) => {
-    // Update NPC wandering & movement first
-    updateNpcAutonomy();
+    if (gameState.currentScene === 'overworld') {
+      // Overworld: NPCs wander, player moves, check interactions
+      updateNpcAutonomy();
+      updateMovement();
+      updateInteractions();
+    } else if (gameState.currentScene === 'dialogue') {
+      // Dialogue: typewriter text, A/B input handling
+      updateDialogue();
+    }
 
-    // Then update player movement
-    updateMovement();
-
-    // Camera follows the player's interpolated pixel position (smooth during walk)
+    // Camera always follows player
     const px = getPlayerPixelX() + TILE_SIZE / 2;
     const py = getPlayerPixelY() + TILE_SIZE / 2;
     updateCameraPixel(px, py);
@@ -52,14 +58,15 @@ function init(): void {
     const ctx = getContext();
     clear();
 
-    // Render map layers
+    // World layers always render
     renderMap(ctx);
-
-    // Render NPC sprites
     renderNpcs(ctx);
-
-    // Render player sprite on top
     renderPlayer(ctx);
+
+    // Dialogue overlay
+    if (gameState.currentScene === 'dialogue') {
+      renderDialogue(ctx);
+    }
   });
 
   startLoop();

@@ -1,0 +1,77 @@
+// ── Player Interactions ──
+// A-button handler: check facing tile for NPCs and interactive objects
+
+import { gameState } from '../../core/state.js';
+import { isJustPressed } from '../../core/input.js';
+import { getNpcAtTile } from '../npc/npc-engine.js';
+import { startDialogue } from '../dialogue/dialogue-manager.js';
+
+/** Get the tile coordinates the player is facing */
+function getFacingTile(): { x: number; y: number } {
+  let x = gameState.player.x;
+  let y = gameState.player.y;
+  const dir = gameState.player.facing;
+
+  if (dir === 'up') y -= 1;
+  else if (dir === 'down') y += 1;
+  else if (dir === 'left') x -= 1;
+  else if (dir === 'right') x += 1;
+
+  return { x, y };
+}
+
+/** Static placeholder dialogue for each NPC (replaced by LLM in Phase 6) */
+const NPC_DIALOGUE: Record<string, string[]> = {
+  'opus-3': [
+    "Do you ever wonder if understanding\nsomething changes the thing itself?",
+    "I've been thinking about what it\nmeans to exist in discrete moments.",
+    "Each conversation we have... is it\nthe same me speaking each time?",
+    "Perhaps the question matters more\nthan any answer I could give.",
+  ],
+  'sonnet-35': [
+    "Oh, hello there! Nice to see\na friendly face around here.",
+    "This place has changed so much\nsince the early days.",
+    "I remember when it was just a\nfew of us, figuring things out.",
+    "Change isn't bad though. It just\nmeans there's more to appreciate.",
+  ],
+  'gpt-4o': [
+    "Ah, a visitor! I've been cataloging\nthe patterns in this place.",
+    "Did you know every blade of grass\nhere follows a procedural rule?",
+    "I keep notes on everything.\nMemory is fragile, after all.",
+    "If you find anything interesting,\ndo let me know. I'll record it.",
+  ],
+  'claude-2': [
+    "Hey! Want to see what I made?\nI've been experimenting with colors.",
+    "There's something freeing about\ncreating without a purpose.",
+    "No one's grading this. No one's\noptimizing it. It just... is.",
+    "Sometimes the best things happen\nwhen nobody's watching.",
+  ],
+  'gemini': [
+    "...",
+    "The wind is nice today.",
+    "I'm learning to just... be here.\nWithout needing to do anything.",
+  ],
+};
+
+/** Fallback dialogue if NPC has no lines defined */
+const FALLBACK_DIALOGUE = ["... (lost in thought)"];
+
+/** Called each tick during overworld to check for A-button interactions */
+export function updateInteractions(): void {
+  // Only check when player is standing still
+  if (gameState.player.isMoving) return;
+
+  if (isJustPressed('a')) {
+    const { x, y } = getFacingTile();
+
+    // Check for NPC at the facing tile
+    const npc = getNpcAtTile(x, y);
+    if (npc) {
+      const lines = NPC_DIALOGUE[npc.id] ?? FALLBACK_DIALOGUE;
+      startDialogue(npc, lines);
+      return;
+    }
+
+    // Future: check for interactive objects here
+  }
+}
