@@ -25,14 +25,18 @@ export function loadMap(map: MapData): void {
 
 /** Update camera to follow a target tile position, clamped to map edges */
 export function updateCamera(targetTileX: number, targetTileY: number): void {
+  updateCameraPixel(
+    targetTileX * TILE_SIZE + TILE_SIZE / 2,
+    targetTileY * TILE_SIZE + TILE_SIZE / 2
+  );
+}
+
+/** Update camera to follow a pixel position (center of target), clamped to map edges */
+export function updateCameraPixel(centerX: number, centerY: number): void {
   if (!currentMap) return;
 
-  // Center the camera on the target
-  const targetPixelX = targetTileX * TILE_SIZE + TILE_SIZE / 2;
-  const targetPixelY = targetTileY * TILE_SIZE + TILE_SIZE / 2;
-
-  cameraX = targetPixelX - NATIVE_WIDTH / 2;
-  cameraY = targetPixelY - NATIVE_HEIGHT / 2;
+  cameraX = centerX - NATIVE_WIDTH / 2;
+  cameraY = centerY - NATIVE_HEIGHT / 2;
 
   // Clamp to map boundaries
   const maxCameraX = currentMap.width * TILE_SIZE - NATIVE_WIDTH;

@@ -1,11 +1,12 @@
 // ── Entry Point ──
 
 import { initRenderer, getContext, clear } from './core/renderer.js';
-import { initInput, isJustPressed, endFrame } from './core/input.js';
+import { initInput, endFrame } from './core/input.js';
 import { setUpdate, setRender, startLoop } from './core/game-loop.js';
 import { gameState } from './core/state.js';
-import { loadMap, updateCamera, renderMap, getCameraX, getCameraY } from './systems/map/map-engine.js';
-import { isPassable } from './systems/map/collision.js';
+import { loadMap, updateCameraPixel, renderMap } from './systems/map/map-engine.js';
+import { updateMovement, getPlayerPixelX, getPlayerPixelY } from './systems/player/movement.js';
+import { renderPlayer } from './systems/player/animations.js';
 import testTownData from './data/maps/test-town.json';
 import type { MapData } from './types/index.js';
 
@@ -25,34 +26,12 @@ function init(): void {
   gameState.player.y = 8;
 
   setUpdate((_dt: number) => {
-    // Grid-locked movement: one tile per keypress, with collision
-    if (!gameState.player.isMoving) {
-      let newX = gameState.player.x;
-      let newY = gameState.player.y;
+    updateMovement();
 
-      if (isJustPressed('up')) {
-        newY -= 1;
-        gameState.player.facing = 'up';
-      } else if (isJustPressed('down')) {
-        newY += 1;
-        gameState.player.facing = 'down';
-      } else if (isJustPressed('left')) {
-        newX -= 1;
-        gameState.player.facing = 'left';
-      } else if (isJustPressed('right')) {
-        newX += 1;
-        gameState.player.facing = 'right';
-      }
-
-      // Only move if the target tile is passable
-      if ((newX !== gameState.player.x || newY !== gameState.player.y) && isPassable(newX, newY)) {
-        gameState.player.x = newX;
-        gameState.player.y = newY;
-      }
-    }
-
-    // Update camera to follow the player
-    updateCamera(gameState.player.x, gameState.player.y);
+    // Camera follows the player's interpolated pixel position (smooth during walk)
+    const px = getPlayerPixelX() + TILE_SIZE / 2;
+    const py = getPlayerPixelY() + TILE_SIZE / 2;
+    updateCameraPixel(px, py);
 
     endFrame();
   });
@@ -64,16 +43,8 @@ function init(): void {
     // Render map layers
     renderMap(ctx);
 
-    // Red square — player placeholder, positioned relative to camera
-    const camX = getCameraX();
-    const camY = getCameraY();
-    ctx.fillStyle = '#e03030';
-    ctx.fillRect(
-      gameState.player.x * TILE_SIZE - camX,
-      gameState.player.y * TILE_SIZE - camY,
-      TILE_SIZE,
-      TILE_SIZE
-    );
+    // Render player sprite on top of map
+    renderPlayer(ctx);
   });
 
   startLoop();
