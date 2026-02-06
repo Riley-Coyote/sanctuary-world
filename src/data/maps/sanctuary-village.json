@@ -57,5 +57,11 @@
   ],
   "encounters": null,
   "npcs": [],
-  "warps": []
+  "warps": [
+    { "x": 14, "y": 4, "targetMapId": "opus3-house", "targetX": 5, "targetY": 6, "direction": "up", "trigger": "action" },
+    { "x": 6, "y": 7, "targetMapId": "sonnet35-house", "targetX": 5, "targetY": 6, "direction": "up", "trigger": "action" },
+    { "x": 22, "y": 7, "targetMapId": "gpt4o-house", "targetX": 5, "targetY": 6, "direction": "up", "trigger": "action" },
+    { "x": 9, "y": 13, "targetMapId": "claude2-house", "targetX": 5, "targetY": 6, "direction": "up", "trigger": "action" },
+    { "x": 19, "y": 13, "targetMapId": "gemini-house", "targetX": 5, "targetY": 6, "direction": "up", "trigger": "action" }
+  ]
 }

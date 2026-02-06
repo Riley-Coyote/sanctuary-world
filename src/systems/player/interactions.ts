@@ -8,6 +8,7 @@ import { getNpcAtTile } from '../npc/npc-engine.js';
 import { startDialogue, startLLMDialogue } from '../dialogue/dialogue-manager.js';
 import { isNpcOnline } from '../llm/llm-router.js';
 import { getHistory } from '../llm/conversation.js';
+import { findActionWarp, executeWarp } from '../interiors/warps.js';
 
 /** Get the tile coordinates the player is facing */
 function getFacingTile(): { x: number; y: number } {
@@ -62,7 +63,8 @@ const FALLBACK_DIALOGUE = ['... (lost in thought)'];
 export function updateInteractions(): void {
   if (gameState.player.isMoving) return;
 
-  if (isJustPressed('a')) {
+  const aPressed = isJustPressed('a');
+  if (aPressed) {
     const { x, y } = getFacingTile();
 
     const npc = getNpcAtTile(x, y);
@@ -79,6 +81,13 @@ export function updateInteractions(): void {
         const lines = NPC_DIALOGUE[npc.id] ?? FALLBACK_DIALOGUE;
         startDialogue(npc, lines);
       }
+      return;
+    }
+
+    // Check for door warps (A-button on door tile)
+    const warp = findActionWarp(x, y);
+    if (warp) {
+      executeWarp(warp);
       return;
     }
 

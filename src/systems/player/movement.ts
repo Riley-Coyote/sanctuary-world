@@ -6,6 +6,7 @@ import { gameState } from '../../core/state.js';
 import { isPressed, isJustPressed } from '../../core/input.js';
 import type { GameButton } from '../../core/input.js';
 import { canMoveTo, registerOccupant, updateOccupant } from '../map/collision.js';
+import { findStepWarp, executeWarp } from '../interiors/warps.js';
 import type { Direction } from '../../types/index.js';
 
 const PLAYER_ID = 'player';
@@ -79,6 +80,13 @@ export function updateMovement(): void {
       updateOccupant(PLAYER_ID, targetX, targetY);
       moving = false;
       gameState.player.isMoving = false;
+
+      // Check for step-triggered warps (e.g. door mats in interiors)
+      const warp = findStepWarp(targetX, targetY);
+      if (warp) {
+        executeWarp(warp);
+        return;
+      }
 
       // If direction key is still held, immediately start the next step
       const dir = getDirectionInput();

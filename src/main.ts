@@ -6,6 +6,7 @@ import { setUpdate, setRender, startLoop } from './core/game-loop.js';
 import { gameState } from './core/state.js';
 import { loadMap, updateCameraPixel, renderMap } from './systems/map/map-engine.js';
 import { tickTileAnimation, registerRoofColor } from './systems/map/tileset.js';
+import { updateTransition, renderTransition, isTransitioning } from './systems/map/transitions.js';
 import { updateMovement, getPlayerPixelX, getPlayerPixelY, initPlayerOccupant } from './systems/player/movement.js';
 import { renderPlayer } from './systems/player/animations.js';
 import { updateInteractions } from './systems/player/interactions.js';
@@ -13,6 +14,8 @@ import { loadNpcs } from './systems/npc/npc-engine.js';
 import { updateNpcAutonomy } from './systems/npc/npc-autonomy.js';
 import { renderNpcs } from './systems/npc/npc-renderer.js';
 import { updateDialogue, renderDialogue } from './systems/dialogue/dialogue-manager.js';
+import { registerMap } from './systems/interiors/warps.js';
+import { loadInteriors, isInteriorMap } from './systems/interiors/interior-engine.js';
 import sanctuaryVillageData from './data/maps/sanctuary-village.json';
 import residentsData from './data/residents.json';
 import type { MapData, ResidentData } from './types/index.js';
@@ -29,6 +32,9 @@ const BUILDING_ROOFS: Array<{ roofY: number; positions: [number, number, number]
   { roofY: 12, positions: [18, 19, 20], npcId: 'gemini' },
 ];
 
+// Cached resident data for reloading NPCs when returning to overworld
+let cachedResidents: ResidentData[] = [];
+
 function init(): void {
   initRenderer();
   initInput();
@@ -38,8 +44,15 @@ function init(): void {
   loadMap(mapData);
   gameState.currentMapId = mapData.id;
 
+  // Register overworld map for warp system
+  registerMap(mapData);
+
+  // Load all interior maps
+  loadInteriors();
+
   // Register roof colors from resident data
   const residents = residentsData as ResidentData[];
+  cachedResidents = residents;
   for (const building of BUILDING_ROOFS) {
     const resident = residents.find((r) => r.id === building.npcId);
     if (resident) {
@@ -57,13 +70,29 @@ function init(): void {
   loadNpcs(residents);
   initPlayerOccupant();
 
+  // Track previous map for NPC reload detection
+  let previousMapId = mapData.id;
+
   setUpdate((_dt: number) => {
     // Tick tile animations (water waves, etc.)
     tickTileAnimation();
 
-    if (gameState.currentScene === 'overworld') {
-      // Overworld: NPCs wander, player moves, check interactions
-      updateNpcAutonomy();
+    // Handle transition animation
+    if (isTransitioning()) {
+      updateTransition();
+      // Check if map changed during transition (reload NPCs for overworld)
+      if (gameState.currentMapId !== previousMapId) {
+        if (gameState.currentMapId === 'sanctuary-village') {
+          // Returning to overworld — reload NPCs
+          loadNpcs(cachedResidents);
+        }
+        previousMapId = gameState.currentMapId ?? '';
+      }
+    } else if (gameState.currentScene === 'overworld') {
+      // Overworld/interior: player moves, check interactions
+      if (!isInteriorMap(gameState.currentMapId ?? '')) {
+        updateNpcAutonomy();
+      }
       updateMovement();
       updateInteractions();
     } else if (gameState.currentScene === 'dialogue') {
@@ -85,13 +114,18 @@ function init(): void {
 
     // World layers always render
     renderMap(ctx);
-    renderNpcs(ctx);
+    if (!isInteriorMap(gameState.currentMapId ?? '')) {
+      renderNpcs(ctx);
+    }
     renderPlayer(ctx);
 
     // Dialogue overlay
     if (gameState.currentScene === 'dialogue') {
       renderDialogue(ctx);
     }
+
+    // Fade transition overlay (renders on top of everything)
+    renderTransition(ctx);
   });
 
   startLoop();

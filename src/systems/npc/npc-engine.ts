@@ -41,6 +41,11 @@ export function getNpcs(): NpcState[] {
   return npcs;
 }
 
+/** Clear all NPCs (used when entering interiors) */
+export function clearNpcs(): void {
+  npcs = [];
+}
+
 /** Start an NPC moving toward a target tile */
 export function startNpcStep(npc: NpcState, dir: Direction): void {
   let nx = npc.tileX;

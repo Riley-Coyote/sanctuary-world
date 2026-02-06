@@ -82,6 +82,8 @@ export interface WarpPoint {
   targetMapId: string;
   targetX: number;
   targetY: number;
+  direction?: Direction;     // Which way player faces after warp
+  trigger?: 'step' | 'action'; // 'step' = auto on walk, 'action' = A-button
 }
 
 export interface MapData {
@@ -125,7 +127,7 @@ export interface BattleState {
   weather: Weather | null;
 }
 
-export type GameScene = 'overworld' | 'battle' | 'menu' | 'dialogue' | 'title';
+export type GameScene = 'overworld' | 'battle' | 'menu' | 'dialogue' | 'title' | 'transition';
 
 export interface ResidentData {
   id: string;

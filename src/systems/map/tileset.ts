@@ -431,6 +431,332 @@ function drawFence(c: CanvasRenderingContext2D, sx: number, sy: number, wx: numb
   c.fillRect(sx+1, sy+12, 14, 1);
 }
 
+// ── Interior tiles (11+) ──
+
+function drawWoodFloor(c: CanvasRenderingContext2D, sx: number, sy: number, wx: number, wy: number): void {
+  c.fillStyle = '#b89860';
+  c.fillRect(sx, sy, 16, 16);
+
+  // Plank lines (horizontal)
+  c.fillStyle = '#a08848';
+  c.fillRect(sx, sy+4, 16, 1);
+  c.fillRect(sx, sy+9, 16, 1);
+  c.fillRect(sx, sy+14, 16, 1);
+
+  // Plank highlight
+  c.fillStyle = '#c8a870';
+  c.fillRect(sx, sy+1, 16, 1);
+  c.fillRect(sx, sy+6, 16, 1);
+  c.fillRect(sx, sy+11, 16, 1);
+
+  // Wood grain (position-varied)
+  c.fillStyle = '#a89050';
+  const gx = 3 + (posHash(wx, wy, 70) % 8);
+  c.fillRect(sx+gx, sy+2, 3, 1);
+  c.fillRect(sx+((gx+5)%14), sy+7, 2, 1);
+  c.fillRect(sx+((gx+9)%13), sy+12, 3, 1);
+
+  // Knot
+  if (posHash(wx, wy, 80) < 25) {
+    const kx = 4 + (posHash(wx, wy, 81) % 7);
+    const ky = 2 + (posHash(wx, wy, 82) % 10);
+    c.fillStyle = '#907840';
+    c.fillRect(sx+kx, sy+ky, 2, 2);
+    c.fillStyle = '#b89860';
+    c.fillRect(sx+kx, sy+ky, 1, 1);
+  }
+}
+
+function drawDarkFloor(c: CanvasRenderingContext2D, sx: number, sy: number, wx: number, wy: number): void {
+  c.fillStyle = '#806848';
+  c.fillRect(sx, sy, 16, 16);
+
+  c.fillStyle = '#705838';
+  c.fillRect(sx, sy+4, 16, 1);
+  c.fillRect(sx, sy+9, 16, 1);
+  c.fillRect(sx, sy+14, 16, 1);
+
+  c.fillStyle = '#907050';
+  c.fillRect(sx, sy+1, 16, 1);
+  c.fillRect(sx, sy+6, 16, 1);
+  c.fillRect(sx, sy+11, 16, 1);
+
+  c.fillStyle = '#786040';
+  const gx = 2 + (posHash(wx, wy, 70) % 9);
+  c.fillRect(sx+gx, sy+2, 3, 1);
+  c.fillRect(sx+((gx+6)%13), sy+7, 2, 1);
+}
+
+function drawInteriorWall(c: CanvasRenderingContext2D, sx: number, sy: number): void {
+  // Upper wall (cream color)
+  c.fillStyle = '#e8e0c8';
+  c.fillRect(sx, sy, 16, 16);
+
+  // Subtle texture lines
+  c.fillStyle = '#d8d0b8';
+  c.fillRect(sx, sy+5, 16, 1);
+  c.fillRect(sx, sy+10, 16, 1);
+
+  // Top edge highlight
+  c.fillStyle = '#f0e8d8';
+  c.fillRect(sx, sy, 16, 1);
+
+  // Baseboard at bottom
+  c.fillStyle = '#a89068';
+  c.fillRect(sx, sy+13, 16, 3);
+  c.fillStyle = '#b8a078';
+  c.fillRect(sx, sy+13, 16, 1);
+}
+
+function drawDoorMat(c: CanvasRenderingContext2D, sx: number, sy: number): void {
+  // Wood floor base
+  c.fillStyle = '#b89860';
+  c.fillRect(sx, sy, 16, 16);
+  c.fillStyle = '#a08848';
+  c.fillRect(sx, sy+4, 16, 1);
+  c.fillRect(sx, sy+9, 16, 1);
+  c.fillRect(sx, sy+14, 16, 1);
+
+  // Mat (brown/rust)
+  c.fillStyle = '#a06040';
+  c.fillRect(sx+2, sy+4, 12, 8);
+  c.fillStyle = '#b87050';
+  c.fillRect(sx+3, sy+5, 10, 6);
+  // Mat border
+  c.fillStyle = '#c88060';
+  c.fillRect(sx+3, sy+5, 10, 1);
+  c.fillRect(sx+3, sy+10, 10, 1);
+  c.fillRect(sx+3, sy+5, 1, 6);
+  c.fillRect(sx+12, sy+5, 1, 6);
+}
+
+function drawBookshelf(c: CanvasRenderingContext2D, sx: number, sy: number, wx: number, wy: number): void {
+  // Wall behind
+  c.fillStyle = '#e8e0c8';
+  c.fillRect(sx, sy, 16, 16);
+
+  // Shelf frame
+  c.fillStyle = '#705030';
+  c.fillRect(sx+1, sy+1, 14, 15);
+
+  // Shelf planks
+  c.fillStyle = '#886840';
+  c.fillRect(sx+2, sy+5, 12, 1);
+  c.fillRect(sx+2, sy+10, 12, 1);
+
+  // Books on top shelf
+  const bookColors = ['#c04040','#4080c0','#40a060','#c0a040','#8060a0','#c07050'];
+  for (let i = 0; i < 4; i++) {
+    const ci = (posHash(wx, wy, 90+i)) % bookColors.length;
+    c.fillStyle = bookColors[ci];
+    c.fillRect(sx+2+i*3, sy+2, 2, 3);
+    // Spine highlight
+    c.fillStyle = '#f8f0e0';
+    c.fillRect(sx+2+i*3, sy+3, 2, 1);
+  }
+
+  // Books on middle shelf
+  for (let i = 0; i < 3; i++) {
+    const ci = (posHash(wx, wy, 95+i)) % bookColors.length;
+    c.fillStyle = bookColors[ci];
+    c.fillRect(sx+2+i*4, sy+6, 3, 4);
+    c.fillStyle = '#f8f0e0';
+    c.fillRect(sx+2+i*4, sy+8, 3, 1);
+  }
+
+  // Items on bottom shelf
+  c.fillStyle = '#c8b080';
+  c.fillRect(sx+3, sy+11, 4, 4);
+  c.fillStyle = '#a09070';
+  c.fillRect(sx+9, sy+12, 3, 3);
+}
+
+function drawDesk(c: CanvasRenderingContext2D, sx: number, sy: number): void {
+  // Floor beneath
+  c.fillStyle = '#b89860';
+  c.fillRect(sx, sy, 16, 16);
+
+  // Desk top
+  c.fillStyle = '#886840';
+  c.fillRect(sx+1, sy+3, 14, 10);
+
+  // Top surface highlight
+  c.fillStyle = '#a08050';
+  c.fillRect(sx+2, sy+3, 12, 2);
+
+  // Drawer
+  c.fillStyle = '#705030';
+  c.fillRect(sx+3, sy+6, 10, 5);
+  c.fillStyle = '#806040';
+  c.fillRect(sx+4, sy+7, 8, 3);
+  // Drawer handle
+  c.fillStyle = '#c0a870';
+  c.fillRect(sx+7, sy+8, 2, 1);
+
+  // Legs
+  c.fillStyle = '#705030';
+  c.fillRect(sx+2, sy+12, 2, 4);
+  c.fillRect(sx+12, sy+12, 2, 4);
+}
+
+function drawWindow(c: CanvasRenderingContext2D, sx: number, sy: number): void {
+  // Wall behind
+  c.fillStyle = '#e8e0c8';
+  c.fillRect(sx, sy, 16, 16);
+
+  // Window frame
+  c.fillStyle = '#a08860';
+  c.fillRect(sx+2, sy+1, 12, 12);
+
+  // Glass (light blue - sky)
+  c.fillStyle = '#90c8e8';
+  c.fillRect(sx+3, sy+2, 10, 10);
+
+  // Cross bars
+  c.fillStyle = '#a08860';
+  c.fillRect(sx+3, sy+6, 10, 1);
+  c.fillRect(sx+7, sy+2, 1, 10);
+
+  // Sky highlight
+  c.fillStyle = '#b0d8f0';
+  c.fillRect(sx+4, sy+3, 3, 3);
+
+  // Curtain edges
+  c.fillStyle = '#d0c0a0';
+  c.fillRect(sx+2, sy+1, 1, 12);
+  c.fillRect(sx+13, sy+1, 1, 12);
+
+  // Sill
+  c.fillStyle = '#b8a070';
+  c.fillRect(sx+1, sy+13, 14, 2);
+
+  // Baseboard
+  c.fillStyle = '#a89068';
+  c.fillRect(sx, sy+15, 16, 1);
+}
+
+function drawRug(c: CanvasRenderingContext2D, sx: number, sy: number, wx: number, wy: number): void {
+  // Floor base
+  drawWoodFloor(c, sx, sy, wx, wy);
+
+  // Rug colors vary by position
+  const rugIdx = (wx * 5 + wy * 3) % 4;
+  const rugColors = ['#a06060', '#6080a0', '#80a060', '#a08060'];
+  const rugColor = rugColors[rugIdx];
+
+  // Rug body
+  c.fillStyle = rugColor;
+  c.fillRect(sx+1, sy+1, 14, 14);
+
+  // Rug border (darker)
+  c.fillStyle = shadeColor(rugColor, 0.7);
+  c.fillRect(sx+1, sy+1, 14, 1);
+  c.fillRect(sx+1, sy+14, 14, 1);
+  c.fillRect(sx+1, sy+1, 1, 14);
+  c.fillRect(sx+14, sy+1, 1, 14);
+
+  // Inner pattern
+  c.fillStyle = tintColor(rugColor, 0.3);
+  c.fillRect(sx+3, sy+3, 10, 10);
+  c.fillStyle = shadeColor(rugColor, 0.8);
+  c.fillRect(sx+5, sy+5, 6, 6);
+  c.fillStyle = tintColor(rugColor, 0.2);
+  c.fillRect(sx+6, sy+6, 4, 4);
+}
+
+function drawEasel(c: CanvasRenderingContext2D, sx: number, sy: number): void {
+  // Wall behind
+  c.fillStyle = '#e8e0c8';
+  c.fillRect(sx, sy, 16, 16);
+
+  // Art frame on wall
+  c.fillStyle = '#806040';
+  c.fillRect(sx+2, sy+1, 12, 10);
+
+  // Canvas/art
+  c.fillStyle = '#f0e8d0';
+  c.fillRect(sx+3, sy+2, 10, 8);
+
+  // Abstract art (colored shapes)
+  c.fillStyle = '#c06060';
+  c.fillRect(sx+4, sy+3, 4, 3);
+  c.fillStyle = '#6080c0';
+  c.fillRect(sx+7, sy+5, 4, 4);
+  c.fillStyle = '#60a060';
+  c.fillRect(sx+5, sy+7, 3, 2);
+
+  // Baseboard
+  c.fillStyle = '#a89068';
+  c.fillRect(sx, sy+13, 16, 3);
+  c.fillStyle = '#b8a078';
+  c.fillRect(sx, sy+13, 16, 1);
+}
+
+function drawPlant(c: CanvasRenderingContext2D, sx: number, sy: number): void {
+  // Floor base
+  c.fillStyle = '#b89860';
+  c.fillRect(sx, sy, 16, 16);
+  c.fillStyle = '#a08848';
+  c.fillRect(sx, sy+9, 16, 1);
+  c.fillRect(sx, sy+14, 16, 1);
+
+  // Pot
+  c.fillStyle = '#b06838';
+  c.fillRect(sx+4, sy+10, 8, 5);
+  c.fillStyle = '#c07840';
+  c.fillRect(sx+3, sy+9, 10, 2);
+  c.fillRect(sx+5, sy+14, 6, 2);
+  // Pot rim
+  c.fillStyle = '#d08850';
+  c.fillRect(sx+3, sy+9, 10, 1);
+
+  // Leaves
+  c.fillStyle = '#408030';
+  c.fillRect(sx+6, sy+5, 4, 4);
+  c.fillRect(sx+4, sy+3, 3, 3);
+  c.fillRect(sx+9, sy+3, 3, 3);
+  c.fillRect(sx+7, sy+1, 2, 3);
+  // Light green
+  c.fillStyle = '#60a048';
+  c.fillRect(sx+5, sy+4, 2, 2);
+  c.fillRect(sx+9, sy+4, 2, 2);
+  c.fillRect(sx+7, sy+2, 2, 2);
+  // Bright highlight
+  c.fillStyle = '#78b858';
+  c.fillRect(sx+6, sy+3, 1, 1);
+  c.fillRect(sx+10, sy+3, 1, 1);
+}
+
+function drawCabinet(c: CanvasRenderingContext2D, sx: number, sy: number): void {
+  // Wall behind
+  c.fillStyle = '#e8e0c8';
+  c.fillRect(sx, sy, 16, 16);
+
+  // Cabinet body
+  c.fillStyle = '#909090';
+  c.fillRect(sx+2, sy+2, 12, 14);
+
+  // Top drawer
+  c.fillStyle = '#a0a0a0';
+  c.fillRect(sx+3, sy+3, 10, 4);
+  c.fillStyle = '#c0c0c0';
+  c.fillRect(sx+6, sy+4, 4, 1);
+
+  // Middle drawer
+  c.fillStyle = '#a0a0a0';
+  c.fillRect(sx+3, sy+8, 10, 4);
+  c.fillStyle = '#c0c0c0';
+  c.fillRect(sx+6, sy+9, 4, 1);
+
+  // Bottom part
+  c.fillStyle = '#808080';
+  c.fillRect(sx+3, sy+13, 10, 2);
+
+  // Side shadow
+  c.fillStyle = '#787878';
+  c.fillRect(sx+2, sy+2, 1, 14);
+}
+
 // ── Main draw function ──
 
 export function drawTile(
@@ -453,6 +779,18 @@ export function drawTile(
     case 8: drawTallGrass(ctx, screenX, screenY, worldX, worldY); break;
     case 9: drawFlowers(ctx, screenX, screenY, worldX, worldY); break;
     case 10: drawFence(ctx, screenX, screenY, worldX, worldY); break;
+    // Interior tiles
+    case 11: drawWoodFloor(ctx, screenX, screenY, worldX, worldY); break;
+    case 12: drawInteriorWall(ctx, screenX, screenY); break;
+    case 13: drawDoorMat(ctx, screenX, screenY); break;
+    case 14: drawBookshelf(ctx, screenX, screenY, worldX, worldY); break;
+    case 15: drawDesk(ctx, screenX, screenY); break;
+    case 16: drawWindow(ctx, screenX, screenY); break;
+    case 17: drawRug(ctx, screenX, screenY, worldX, worldY); break;
+    case 18: drawEasel(ctx, screenX, screenY); break;
+    case 19: drawPlant(ctx, screenX, screenY); break;
+    case 20: drawCabinet(ctx, screenX, screenY); break;
+    case 21: drawDarkFloor(ctx, screenX, screenY, worldX, worldY); break;
     default: {
       ctx.fillStyle = '#ff00ff';
       ctx.fillRect(screenX, screenY, 16, 16);
