@@ -7,7 +7,7 @@ import { gameState } from './core/state.js';
 import { loadMap, updateCameraPixel, renderMap } from './systems/map/map-engine.js';
 import { updateMovement, getPlayerPixelX, getPlayerPixelY } from './systems/player/movement.js';
 import { renderPlayer } from './systems/player/animations.js';
-import testTownData from './data/maps/test-town.json';
+import sanctuaryVillageData from './data/maps/sanctuary-village.json';
 import type { MapData } from './types/index.js';
 
 const TILE_SIZE = 16;
@@ -16,8 +16,8 @@ function init(): void {
   initRenderer();
   initInput();
 
-  // Load the test map
-  const mapData = testTownData as MapData;
+  // Load the sanctuary village map
+  const mapData = sanctuaryVillageData as MapData;
   loadMap(mapData);
   gameState.currentMapId = mapData.id;
 
