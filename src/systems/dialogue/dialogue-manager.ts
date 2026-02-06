@@ -450,6 +450,43 @@ export function renderDialogue(ctx: CanvasRenderingContext2D): void {
   }
 }
 
+/** Start a simple dialogue without a real NPC (for objects like bookshelves/windows) */
+export function startSimpleDialogue(name: string, color: string, pages: string[]): void {
+  const fakeNpc: NpcState = {
+    id: '__object__',
+    name,
+    color,
+    tileX: 0,
+    tileY: 0,
+    homeTileX: 0,
+    homeTileY: 0,
+    facing: 'down',
+    isMoving: false,
+    moveProgress: 0,
+    sourceTileX: 0,
+    sourceTileY: 0,
+    targetTileX: 0,
+    targetTileY: 0,
+    wanderPattern: 'stationary',
+    wanderCooldown: 0,
+    stepCount: 0,
+  };
+  active = {
+    npc: fakeNpc,
+    phase: 'static',
+    pages,
+    currentPage: 0,
+    charIndex: 0,
+    isPageComplete: false,
+    tickCounter: 0,
+    streamedText: '',
+    isStreamDone: false,
+    inputEl: null,
+  };
+  gameState.currentScene = 'dialogue';
+  resetArrowBlink();
+}
+
 /** Check if dialogue is currently active */
 export function isDialogueActive(): boolean {
   return active !== null;

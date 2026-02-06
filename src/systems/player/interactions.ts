@@ -1,14 +1,17 @@
 // ── Player Interactions ──
-// A-button handler: check facing tile for NPCs
+// A-button handler: check facing tile for NPCs, warps, and interactive objects
 // Routes to LLM dialogue (online) or static fallback (offline)
 
 import { gameState } from '../../core/state.js';
 import { isJustPressed } from '../../core/input.js';
 import { getNpcAtTile } from '../npc/npc-engine.js';
-import { startDialogue, startLLMDialogue } from '../dialogue/dialogue-manager.js';
+import { startDialogue, startLLMDialogue, startSimpleDialogue } from '../dialogue/dialogue-manager.js';
 import { isNpcOnline } from '../llm/llm-router.js';
 import { getHistory } from '../llm/conversation.js';
 import { findActionWarp, executeWarp } from '../interiors/warps.js';
+import { findInteractiveObject, getBookshelfText, getWindowText } from '../interiors/objects.js';
+import { openJournal } from '../journal/journal-ui.js';
+import { openGallery } from '../gallery/gallery-ui.js';
 
 /** Get the tile coordinates the player is facing */
 function getFacingTile(): { x: number; y: number } {
@@ -91,6 +94,22 @@ export function updateInteractions(): void {
       return;
     }
 
-    // Future: check for interactive objects here
+    // Check for interactive objects in interiors
+    const mapId = gameState.currentMapId;
+    const obj = findInteractiveObject(mapId, x, y);
+    if (obj) {
+      if (obj.type === 'journal') {
+        openJournal(obj.mapId);
+      } else if (obj.type === 'art') {
+        openGallery(obj.mapId);
+      } else if (obj.type === 'bookshelf') {
+        const text = getBookshelfText(obj.mapId);
+        startSimpleDialogue('Bookshelf', '#a09878', [text]);
+      } else if (obj.type === 'window') {
+        const text = getWindowText(obj.mapId);
+        startSimpleDialogue('Window', '#88a8c0', [text]);
+      }
+      return;
+    }
   }
 }

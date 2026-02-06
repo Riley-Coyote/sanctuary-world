@@ -127,7 +127,7 @@ export interface BattleState {
   weather: Weather | null;
 }
 
-export type GameScene = 'overworld' | 'battle' | 'menu' | 'dialogue' | 'title' | 'transition';
+export type GameScene = 'overworld' | 'battle' | 'menu' | 'dialogue' | 'title' | 'transition' | 'journal' | 'gallery';
 
 export interface ResidentData {
   id: string;
@@ -166,6 +166,22 @@ export interface GameState {
   party: Pokemon[];
   currentMapId: string | null;
   battle: BattleState | null;
+}
+
+// ── Interactive Object Types ──
+
+export interface JournalEntry {
+  id: string;
+  title: string;
+  content: string;
+  date: string;
+  mood: string;
+}
+
+export interface ArtPiece {
+  id: string;
+  title: string;
+  description: string;
 }
 
 // ── LLM Integration Types ──

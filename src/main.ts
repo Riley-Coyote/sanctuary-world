@@ -14,6 +14,8 @@ import { loadNpcs } from './systems/npc/npc-engine.js';
 import { updateNpcAutonomy } from './systems/npc/npc-autonomy.js';
 import { renderNpcs } from './systems/npc/npc-renderer.js';
 import { updateDialogue, renderDialogue } from './systems/dialogue/dialogue-manager.js';
+import { updateJournal, renderJournal } from './systems/journal/journal-ui.js';
+import { updateGallery, renderGallery } from './systems/gallery/gallery-ui.js';
 import { registerMap } from './systems/interiors/warps.js';
 import { loadInteriors, isInteriorMap } from './systems/interiors/interior-engine.js';
 import sanctuaryVillageData from './data/maps/sanctuary-village.json';
@@ -98,6 +100,10 @@ function init(): void {
     } else if (gameState.currentScene === 'dialogue') {
       // Dialogue: typewriter text, A/B input handling
       updateDialogue();
+    } else if (gameState.currentScene === 'journal') {
+      updateJournal();
+    } else if (gameState.currentScene === 'gallery') {
+      updateGallery();
     }
 
     // Camera always follows player
@@ -119,9 +125,13 @@ function init(): void {
     }
     renderPlayer(ctx);
 
-    // Dialogue overlay
+    // Overlays
     if (gameState.currentScene === 'dialogue') {
       renderDialogue(ctx);
+    } else if (gameState.currentScene === 'journal') {
+      renderJournal(ctx);
+    } else if (gameState.currentScene === 'gallery') {
+      renderGallery(ctx);
     }
 
     // Fade transition overlay (renders on top of everything)
