@@ -3,14 +3,13 @@
 
 import type { MapData, TileLayer } from '../../types/index.js';
 import { NATIVE_WIDTH, NATIVE_HEIGHT } from '../../core/renderer.js';
-import { generateTileset, TILE_SIZE } from './tileset.js';
+import { drawTile, TILE_SIZE } from './tileset.js';
 import { loadCollision } from './collision.js';
 
 const VIEWPORT_TILES_X = Math.floor(NATIVE_WIDTH / TILE_SIZE);   // 15
 const VIEWPORT_TILES_Y = Math.floor(NATIVE_HEIGHT / TILE_SIZE);  // 10
 
 let currentMap: MapData | null = null;
-let tileset: HTMLImageElement | null = null;
 
 // Camera position in pixels (top-left corner of viewport)
 let cameraX = 0;
@@ -19,7 +18,6 @@ let cameraY = 0;
 /** Load a map and initialize its collision data */
 export function loadMap(map: MapData): void {
   currentMap = map;
-  tileset = generateTileset();
   loadCollision(map);
 }
 
@@ -48,17 +46,21 @@ export function updateCameraPixel(centerX: number, centerY: number): void {
 
 /** Render all visible tile layers */
 export function renderMap(ctx: CanvasRenderingContext2D): void {
-  if (!currentMap || !tileset) return;
+  if (!currentMap) return;
+
+  // Floor camera to integers to prevent sub-pixel flicker
+  const camX = Math.floor(cameraX);
+  const camY = Math.floor(cameraY);
 
   // Calculate which tiles are visible
-  const startTileX = Math.floor(cameraX / TILE_SIZE);
-  const startTileY = Math.floor(cameraY / TILE_SIZE);
-  const endTileX = Math.min(startTileX + VIEWPORT_TILES_X + 1, currentMap.width);
-  const endTileY = Math.min(startTileY + VIEWPORT_TILES_Y + 1, currentMap.height);
+  const startTileX = Math.floor(camX / TILE_SIZE);
+  const startTileY = Math.floor(camY / TILE_SIZE);
+  const endTileX = Math.min(startTileX + VIEWPORT_TILES_X + 2, currentMap.width);
+  const endTileY = Math.min(startTileY + VIEWPORT_TILES_Y + 2, currentMap.height);
 
   // Pixel offset for sub-tile camera positioning
-  const offsetX = -(cameraX % TILE_SIZE);
-  const offsetY = -(cameraY % TILE_SIZE);
+  const offsetX = -(camX % TILE_SIZE);
+  const offsetY = -(camY % TILE_SIZE);
 
   // Render each visible layer (skip collision layer)
   for (const layer of currentMap.layers) {
@@ -77,7 +79,7 @@ function renderLayer(
   offsetX: number,
   offsetY: number
 ): void {
-  if (!currentMap || !tileset) return;
+  if (!currentMap) return;
 
   for (let y = startY; y < endY; y++) {
     for (let x = startX; x < endX; x++) {
@@ -87,22 +89,19 @@ function renderLayer(
       const screenX = (x - startX) * TILE_SIZE + offsetX;
       const screenY = (y - startY) * TILE_SIZE + offsetY;
 
-      ctx.drawImage(
-        tileset,
-        tileIndex * TILE_SIZE, 0, TILE_SIZE, TILE_SIZE, // source
-        screenX, screenY, TILE_SIZE, TILE_SIZE           // destination
-      );
+      // Draw tile with world coordinates for position-seeded variants
+      drawTile(ctx, tileIndex, screenX, screenY, x, y);
     }
   }
 }
 
-/** Get the current camera position (for placing the player relative to viewport) */
+/** Get the current camera position (floored for rendering) */
 export function getCameraX(): number {
-  return cameraX;
+  return Math.floor(cameraX);
 }
 
 export function getCameraY(): number {
-  return cameraY;
+  return Math.floor(cameraY);
 }
 
 export function getCurrentMap(): MapData | null {

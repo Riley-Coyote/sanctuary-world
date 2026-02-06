@@ -1,5 +1,5 @@
 // ── NPC Sprite Rendering ──
-// Generates colored NPC sprites and renders them with name labels
+// Generates detailed colored NPC sprites and renders them with name labels
 
 import type { NpcState, Direction } from '../../types/index.js';
 import { getNpcs, getNpcPixelX, getNpcPixelY, NPC_STEP_FRAMES } from './npc-engine.js';
@@ -29,22 +29,16 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 /** Darken a color by a factor */
 function darken(hex: string, factor: number): string {
   const { r, g, b } = hexToRgb(hex);
-  const dr = Math.floor(r * factor);
-  const dg = Math.floor(g * factor);
-  const db = Math.floor(b * factor);
-  return `rgb(${dr},${dg},${db})`;
+  return `rgb(${Math.floor(r * factor)},${Math.floor(g * factor)},${Math.floor(b * factor)})`;
 }
 
 /** Lighten a color toward white */
 function lighten(hex: string, factor: number): string {
   const { r, g, b } = hexToRgb(hex);
-  const lr = Math.floor(r + (255 - r) * factor);
-  const lg = Math.floor(g + (255 - g) * factor);
-  const lb = Math.floor(b + (255 - b) * factor);
-  return `rgb(${lr},${lg},${lb})`;
+  return `rgb(${Math.floor(r + (255 - r) * factor)},${Math.floor(g + (255 - g) * factor)},${Math.floor(b + (255 - b) * factor)})`;
 }
 
-/** Draw an NPC character frame */
+/** Draw a detailed NPC character frame */
 function drawNpcCharacter(
   ctx: CanvasRenderingContext2D,
   ox: number,
@@ -55,59 +49,143 @@ function drawNpcCharacter(
 ): void {
   const legShift = frame === 'walkA' ? -1 : frame === 'walkB' ? 1 : 0;
 
-  // Body (accent color)
+  // ── Shadow ellipse on ground ──
+  ctx.fillStyle = '#507048';
+  ctx.fillRect(ox + 4, oy + 22, 8, 2);
+  ctx.fillRect(ox + 3, oy + 23, 10, 1);
+
+  // ── Shoes ──
+  ctx.fillStyle = darken(color, 0.3);
+  ctx.fillRect(ox + 4 + legShift, oy + 21, 3, 2);
+  ctx.fillRect(ox + 9 - legShift, oy + 21, 3, 2);
+  // Shoe highlight
+  ctx.fillStyle = darken(color, 0.4);
+  ctx.fillRect(ox + 4 + legShift, oy + 21, 3, 1);
+  ctx.fillRect(ox + 9 - legShift, oy + 21, 3, 1);
+
+  // ── Legs (darker accent pants) ──
+  ctx.fillStyle = darken(color, 0.55);
+  ctx.fillRect(ox + 4 + legShift, oy + 17, 3, 4);
+  ctx.fillRect(ox + 9 - legShift, oy + 17, 3, 4);
+  // Knee highlight
+  ctx.fillStyle = darken(color, 0.65);
+  ctx.fillRect(ox + 5 + legShift, oy + 17, 1, 2);
+  ctx.fillRect(ox + 10 - legShift, oy + 17, 1, 2);
+
+  // ── Body (accent color outfit) ──
   ctx.fillStyle = color;
-  ctx.fillRect(ox + 3, oy + 10, 10, 8);
+  ctx.fillRect(ox + 3, oy + 10, 10, 7);
+  // Outfit shadow (sides)
+  ctx.fillStyle = darken(color, 0.75);
+  ctx.fillRect(ox + 3, oy + 10, 1, 7);
+  ctx.fillRect(ox + 12, oy + 10, 1, 7);
+  // Outfit highlight (center)
+  ctx.fillStyle = lighten(color, 0.2);
+  ctx.fillRect(ox + 6, oy + 11, 4, 4);
+  // Collar/neckline
+  ctx.fillStyle = lighten(color, 0.5);
+  ctx.fillRect(ox + 5, oy + 10, 6, 1);
 
-  // Legs (darker accent)
-  ctx.fillStyle = darken(color, 0.6);
-  ctx.fillRect(ox + 4 + legShift, oy + 18, 3, 5);
-  ctx.fillRect(ox + 9 - legShift, oy + 18, 3, 5);
-
-  // Shoes (dark)
-  ctx.fillStyle = darken(color, 0.35);
-  ctx.fillRect(ox + 4 + legShift, oy + 22, 3, 2);
-  ctx.fillRect(ox + 9 - legShift, oy + 22, 3, 2);
-
-  // Head (skin)
-  ctx.fillStyle = '#f0c8a0';
-  ctx.fillRect(ox + 4, oy + 2, 8, 8);
-
-  // Hair (lighter accent)
-  ctx.fillStyle = lighten(color, 0.4);
-
-  if (direction === 'down') {
-    ctx.fillRect(ox + 3, oy + 1, 10, 3);
-    ctx.fillRect(ox + 4, oy + 0, 8, 2);
-    ctx.fillStyle = '#202020';
-    ctx.fillRect(ox + 5, oy + 5, 2, 2);
-    ctx.fillRect(ox + 9, oy + 5, 2, 2);
-  } else if (direction === 'up') {
-    ctx.fillRect(ox + 3, oy + 0, 10, 5);
-    ctx.fillRect(ox + 4, oy + 5, 8, 2);
-  } else if (direction === 'left') {
-    ctx.fillRect(ox + 3, oy + 0, 8, 4);
-    ctx.fillRect(ox + 2, oy + 2, 3, 2);
-    ctx.fillStyle = '#202020';
-    ctx.fillRect(ox + 5, oy + 5, 2, 2);
+  // ── Arms ──
+  if (frame === 'stand') {
+    ctx.fillStyle = '#f0c8a0';
+    ctx.fillRect(ox + 2, oy + 11, 2, 3);
+    ctx.fillRect(ox + 12, oy + 11, 2, 3);
+    // Sleeve
+    ctx.fillStyle = color;
+    ctx.fillRect(ox + 2, oy + 10, 2, 2);
+    ctx.fillRect(ox + 12, oy + 10, 2, 2);
+    // Arm shadow
+    ctx.fillStyle = '#d8b090';
+    ctx.fillRect(ox + 2, oy + 13, 1, 1);
+    ctx.fillRect(ox + 13, oy + 13, 1, 1);
+  } else if (frame === 'walkA') {
+    ctx.fillStyle = '#f0c8a0';
+    ctx.fillRect(ox + 1, oy + 10, 2, 4);
+    ctx.fillRect(ox + 13, oy + 12, 2, 4);
+    ctx.fillStyle = color;
+    ctx.fillRect(ox + 1, oy + 10, 2, 1);
+    ctx.fillRect(ox + 13, oy + 12, 2, 1);
   } else {
-    ctx.fillRect(ox + 5, oy + 0, 8, 4);
-    ctx.fillRect(ox + 11, oy + 2, 3, 2);
-    ctx.fillStyle = '#202020';
-    ctx.fillRect(ox + 9, oy + 5, 2, 2);
+    ctx.fillStyle = '#f0c8a0';
+    ctx.fillRect(ox + 1, oy + 12, 2, 4);
+    ctx.fillRect(ox + 13, oy + 10, 2, 4);
+    ctx.fillStyle = color;
+    ctx.fillRect(ox + 1, oy + 12, 2, 1);
+    ctx.fillRect(ox + 13, oy + 10, 2, 1);
   }
 
-  // Arms (skin)
+  // ── Head (skin) ──
   ctx.fillStyle = '#f0c8a0';
-  if (frame === 'stand') {
-    ctx.fillRect(ox + 2, oy + 11, 2, 5);
-    ctx.fillRect(ox + 12, oy + 11, 2, 5);
-  } else if (frame === 'walkA') {
-    ctx.fillRect(ox + 1, oy + 10, 2, 5);
-    ctx.fillRect(ox + 13, oy + 12, 2, 5);
+  ctx.fillRect(ox + 4, oy + 2, 8, 8);
+  // Skin shadow (sides)
+  ctx.fillStyle = '#d8b090';
+  ctx.fillRect(ox + 4, oy + 4, 1, 4);
+  ctx.fillRect(ox + 11, oy + 4, 1, 4);
+
+  // ── Hair (lighter accent color, NPC-distinguishing) ──
+  const hairBase = lighten(color, 0.35);
+  const hairDark = lighten(color, 0.15);
+  const hairLight = lighten(color, 0.55);
+
+  if (direction === 'down') {
+    ctx.fillStyle = hairBase;
+    ctx.fillRect(ox + 4, oy + 0, 8, 2);
+    ctx.fillRect(ox + 3, oy + 1, 10, 2);
+    ctx.fillStyle = hairDark;
+    ctx.fillRect(ox + 3, oy + 3, 10, 1);
+    ctx.fillStyle = hairLight;
+    ctx.fillRect(ox + 5, oy + 0, 6, 1);
+    // Eyes
+    ctx.fillStyle = '#202020';
+    ctx.fillRect(ox + 5, oy + 5, 2, 2);
+    ctx.fillRect(ox + 9, oy + 5, 2, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox + 5, oy + 5, 1, 1);
+    ctx.fillRect(ox + 9, oy + 5, 1, 1);
+    // Mouth hint
+    ctx.fillStyle = '#d8a880';
+    ctx.fillRect(ox + 7, oy + 8, 2, 1);
+  } else if (direction === 'up') {
+    ctx.fillStyle = hairBase;
+    ctx.fillRect(ox + 4, oy + 0, 8, 2);
+    ctx.fillRect(ox + 3, oy + 1, 10, 5);
+    ctx.fillRect(ox + 4, oy + 5, 8, 2);
+    ctx.fillStyle = hairDark;
+    ctx.fillRect(ox + 3, oy + 4, 10, 1);
+    ctx.fillStyle = hairLight;
+    ctx.fillRect(ox + 5, oy + 0, 6, 1);
+    ctx.fillRect(ox + 5, oy + 2, 6, 1);
+  } else if (direction === 'left') {
+    ctx.fillStyle = hairBase;
+    ctx.fillRect(ox + 3, oy + 0, 8, 4);
+    ctx.fillRect(ox + 2, oy + 2, 3, 2);
+    ctx.fillStyle = hairDark;
+    ctx.fillRect(ox + 3, oy + 3, 8, 1);
+    ctx.fillStyle = hairLight;
+    ctx.fillRect(ox + 4, oy + 0, 6, 1);
+    // Eye
+    ctx.fillStyle = '#202020';
+    ctx.fillRect(ox + 5, oy + 5, 2, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox + 5, oy + 5, 1, 1);
+    ctx.fillStyle = '#d8b090';
+    ctx.fillRect(ox + 4, oy + 6, 1, 1);
   } else {
-    ctx.fillRect(ox + 1, oy + 12, 2, 5);
-    ctx.fillRect(ox + 13, oy + 10, 2, 5);
+    ctx.fillStyle = hairBase;
+    ctx.fillRect(ox + 5, oy + 0, 8, 4);
+    ctx.fillRect(ox + 11, oy + 2, 3, 2);
+    ctx.fillStyle = hairDark;
+    ctx.fillRect(ox + 5, oy + 3, 8, 1);
+    ctx.fillStyle = hairLight;
+    ctx.fillRect(ox + 6, oy + 0, 6, 1);
+    // Eye
+    ctx.fillStyle = '#202020';
+    ctx.fillRect(ox + 9, oy + 5, 2, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox + 9, oy + 5, 1, 1);
+    ctx.fillStyle = '#d8b090';
+    ctx.fillRect(ox + 11, oy + 6, 1, 1);
   }
 }
 
