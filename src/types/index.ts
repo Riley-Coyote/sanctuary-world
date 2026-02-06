@@ -1,0 +1,136 @@
+// ── Shared Type Definitions ──
+
+export interface Stats {
+  hp: number;
+  attack: number;
+  defense: number;
+  spAttack: number;
+  spDefense: number;
+  speed: number;
+}
+
+export type Nature =
+  | 'hardy' | 'lonely' | 'brave' | 'adamant' | 'naughty'
+  | 'bold' | 'docile' | 'relaxed' | 'impish' | 'lax'
+  | 'timid' | 'hasty' | 'serious' | 'jolly' | 'naive'
+  | 'modest' | 'mild' | 'quiet' | 'bashful' | 'rash'
+  | 'calm' | 'gentle' | 'sassy' | 'careful' | 'quirky';
+
+export type StatusCondition =
+  | 'burn' | 'freeze' | 'paralysis' | 'poison' | 'bad-poison' | 'sleep';
+
+export interface Move {
+  id: string;
+  currentPp: number;
+  maxPp: number;
+}
+
+export interface Pokemon {
+  speciesId: string;
+  nickname: string | null;
+  level: number;
+  currentHp: number;
+  stats: Stats;
+  ivs: Stats;
+  evs: Stats;
+  nature: Nature;
+  moves: Move[];
+  ability: string;
+  status: StatusCondition | null;
+  experience: number;
+}
+
+export type Direction = 'up' | 'down' | 'left' | 'right';
+
+export interface PlayerState {
+  x: number;
+  y: number;
+  facing: Direction;
+  isMoving: boolean;
+}
+
+export interface TileLayer {
+  name: string;
+  data: number[];
+}
+
+export interface EncounterEntry {
+  speciesId: string;
+  minLevel: number;
+  maxLevel: number;
+  weight: number;
+}
+
+export interface EncounterTable {
+  rate: number;
+  entries: EncounterEntry[];
+}
+
+export interface NpcPlacement {
+  id: string;
+  x: number;
+  y: number;
+  spriteId: string;
+  facing: Direction;
+  dialogue: string[];
+  movementPattern: 'stationary' | 'spin' | 'pace';
+}
+
+export interface WarpPoint {
+  x: number;
+  y: number;
+  targetMapId: string;
+  targetX: number;
+  targetY: number;
+}
+
+export interface MapData {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  layers: TileLayer[];
+  encounters: EncounterTable | null;
+  npcs: NpcPlacement[];
+  warps: WarpPoint[];
+}
+
+export type Weather = 'rain' | 'sun' | 'sandstorm' | 'hail';
+
+export interface BattleAction {
+  type: 'move' | 'item' | 'switch' | 'run';
+  source: 'player' | 'opponent';
+  moveId?: string;
+  itemId?: string;
+  switchIndex?: number;
+}
+
+export interface BattleState {
+  phase:
+    | 'intro'
+    | 'choose-action'
+    | 'choose-move'
+    | 'choose-target'
+    | 'execute'
+    | 'check-faint'
+    | 'switch'
+    | 'victory'
+    | 'defeat'
+    | 'run'
+    | 'catch';
+  playerPokemon: Pokemon;
+  opponentPokemon: Pokemon;
+  isWild: boolean;
+  turnQueue: BattleAction[];
+  weather: Weather | null;
+}
+
+export type GameScene = 'overworld' | 'battle' | 'menu' | 'dialogue' | 'title';
+
+export interface GameState {
+  currentScene: GameScene;
+  player: PlayerState;
+  party: Pokemon[];
+  currentMapId: string | null;
+  battle: BattleState | null;
+}
