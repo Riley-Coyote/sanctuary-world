@@ -15,9 +15,11 @@ const KEY_MAP: Record<string, GameButton> = {
 const pressed: Set<GameButton> = new Set();
 const justPressed: Set<GameButton> = new Set();
 const released: Set<GameButton> = new Set();
+let paused = false;
 
 export function initInput(): void {
   window.addEventListener('keydown', (e) => {
+    if (paused) return;
     const button = KEY_MAP[e.code];
     if (button && !pressed.has(button)) {
       pressed.add(button);
@@ -27,12 +29,26 @@ export function initInput(): void {
   });
 
   window.addEventListener('keyup', (e) => {
+    if (paused) return;
     const button = KEY_MAP[e.code];
     if (button) {
       pressed.delete(button);
       released.add(button);
     }
   });
+}
+
+/** Pause game input (for text input overlay) */
+export function pauseGameInput(): void {
+  paused = true;
+  pressed.clear();
+  justPressed.clear();
+  released.clear();
+}
+
+/** Resume game input */
+export function resumeGameInput(): void {
+  paused = false;
 }
 
 export function isPressed(button: GameButton): boolean {

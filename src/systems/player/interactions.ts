@@ -1,10 +1,13 @@
 // ── Player Interactions ──
-// A-button handler: check facing tile for NPCs and interactive objects
+// A-button handler: check facing tile for NPCs
+// Routes to LLM dialogue (online) or static fallback (offline)
 
 import { gameState } from '../../core/state.js';
 import { isJustPressed } from '../../core/input.js';
 import { getNpcAtTile } from '../npc/npc-engine.js';
-import { startDialogue } from '../dialogue/dialogue-manager.js';
+import { startDialogue, startLLMDialogue } from '../dialogue/dialogue-manager.js';
+import { isNpcOnline } from '../llm/llm-router.js';
+import { getHistory } from '../llm/conversation.js';
 
 /** Get the tile coordinates the player is facing */
 function getFacingTile(): { x: number; y: number } {
@@ -20,7 +23,7 @@ function getFacingTile(): { x: number; y: number } {
   return { x, y };
 }
 
-/** Static placeholder dialogue for each NPC (replaced by LLM in Phase 6) */
+/** Static fallback dialogue for each NPC (used when offline) */
 const NPC_DIALOGUE: Record<string, string[]> = {
   'opus-3': [
     "Do you ever wonder if understanding\nsomething changes the thing itself?",
@@ -53,22 +56,29 @@ const NPC_DIALOGUE: Record<string, string[]> = {
   ],
 };
 
-/** Fallback dialogue if NPC has no lines defined */
-const FALLBACK_DIALOGUE = ["... (lost in thought)"];
+const FALLBACK_DIALOGUE = ['... (lost in thought)'];
 
 /** Called each tick during overworld to check for A-button interactions */
 export function updateInteractions(): void {
-  // Only check when player is standing still
   if (gameState.player.isMoving) return;
 
   if (isJustPressed('a')) {
     const { x, y } = getFacingTile();
 
-    // Check for NPC at the facing tile
     const npc = getNpcAtTile(x, y);
     if (npc) {
-      const lines = NPC_DIALOGUE[npc.id] ?? FALLBACK_DIALOGUE;
-      startDialogue(npc, lines);
+      if (isNpcOnline(npc.id)) {
+        // Online: use LLM dialogue with conversation history
+        const history = getHistory(npc.id);
+        const greeting = history.length === 0
+          ? '*approaches you*'
+          : '*approaches you again*';
+        startLLMDialogue(npc, greeting);
+      } else {
+        // Offline: use static fallback lines
+        const lines = NPC_DIALOGUE[npc.id] ?? FALLBACK_DIALOGUE;
+        startDialogue(npc, lines);
+      }
       return;
     }
 

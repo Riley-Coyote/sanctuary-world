@@ -4,6 +4,7 @@
 import type { NpcState, Direction } from '../../types/index.js';
 import { getNpcs, getNpcPixelX, getNpcPixelY, NPC_STEP_FRAMES } from './npc-engine.js';
 import { getCameraX, getCameraY } from '../map/map-engine.js';
+import { isNpcOnline } from '../llm/llm-router.js';
 
 const SPRITE_W = 16;
 const SPRITE_H = 24;
@@ -198,6 +199,12 @@ export function renderNpcs(ctx: CanvasRenderingContext2D): void {
 
       // Name label above sprite
       drawLabel(ctx, npc.name, screenX + SPRITE_W / 2, screenY - 1);
+
+      // Online/offline status dot above name
+      const dotX = screenX + SPRITE_W / 2 + ctx.measureText(npc.name).width / 2 + 3;
+      const dotY = screenY - 5;
+      ctx.fillStyle = isNpcOnline(npc.id) ? '#40c040' : '#808080';
+      ctx.fillRect(dotX, dotY, 3, 3);
     }
   }
 }

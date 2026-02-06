@@ -165,3 +165,17 @@ export interface GameState {
   currentMapId: string | null;
   battle: BattleState | null;
 }
+
+// ── LLM Integration Types ──
+
+export type LLMProvider = 'anthropic' | 'openai' | 'google';
+
+export interface LLMConfig {
+  provider: LLMProvider;
+  modelId: string;
+}
+
+export interface ConversationMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
