@@ -1,40 +1,58 @@
 // ── Entry Point ──
 
-import { initRenderer, getContext, clear, NATIVE_WIDTH, NATIVE_HEIGHT } from './core/renderer.js';
+import { initRenderer, getContext, clear } from './core/renderer.js';
 import { initInput, isJustPressed, endFrame } from './core/input.js';
 import { setUpdate, setRender, startLoop } from './core/game-loop.js';
 import { gameState } from './core/state.js';
+import { loadMap, updateCamera, renderMap, getCameraX, getCameraY } from './systems/map/map-engine.js';
+import { isPassable } from './systems/map/collision.js';
+import testTownData from './data/maps/test-town.json';
+import type { MapData } from './types/index.js';
 
 const TILE_SIZE = 16;
-const GBA_GREEN = '#88c070';
 
 function init(): void {
   initRenderer();
   initInput();
 
+  // Load the test map
+  const mapData = testTownData as MapData;
+  loadMap(mapData);
+  gameState.currentMapId = mapData.id;
+
+  // Place player on the main path
+  gameState.player.x = 4;
+  gameState.player.y = 8;
+
   setUpdate((_dt: number) => {
-    // Grid-locked movement: one tile per keypress
+    // Grid-locked movement: one tile per keypress, with collision
     if (!gameState.player.isMoving) {
+      let newX = gameState.player.x;
+      let newY = gameState.player.y;
+
       if (isJustPressed('up')) {
-        gameState.player.y = Math.max(0, gameState.player.y - 1);
+        newY -= 1;
         gameState.player.facing = 'up';
       } else if (isJustPressed('down')) {
-        gameState.player.y = Math.min(
-          Math.floor(NATIVE_HEIGHT / TILE_SIZE) - 1,
-          gameState.player.y + 1
-        );
+        newY += 1;
         gameState.player.facing = 'down';
       } else if (isJustPressed('left')) {
-        gameState.player.x = Math.max(0, gameState.player.x - 1);
+        newX -= 1;
         gameState.player.facing = 'left';
       } else if (isJustPressed('right')) {
-        gameState.player.x = Math.min(
-          Math.floor(NATIVE_WIDTH / TILE_SIZE) - 1,
-          gameState.player.x + 1
-        );
+        newX += 1;
         gameState.player.facing = 'right';
       }
+
+      // Only move if the target tile is passable
+      if ((newX !== gameState.player.x || newY !== gameState.player.y) && isPassable(newX, newY)) {
+        gameState.player.x = newX;
+        gameState.player.y = newY;
+      }
     }
+
+    // Update camera to follow the player
+    updateCamera(gameState.player.x, gameState.player.y);
 
     endFrame();
   });
@@ -43,15 +61,16 @@ function init(): void {
     const ctx = getContext();
     clear();
 
-    // GBA grass green background
-    ctx.fillStyle = GBA_GREEN;
-    ctx.fillRect(0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+    // Render map layers
+    renderMap(ctx);
 
-    // Red square — player placeholder
+    // Red square — player placeholder, positioned relative to camera
+    const camX = getCameraX();
+    const camY = getCameraY();
     ctx.fillStyle = '#e03030';
     ctx.fillRect(
-      gameState.player.x * TILE_SIZE,
-      gameState.player.y * TILE_SIZE,
+      gameState.player.x * TILE_SIZE - camX,
+      gameState.player.y * TILE_SIZE - camY,
       TILE_SIZE,
       TILE_SIZE
     );
