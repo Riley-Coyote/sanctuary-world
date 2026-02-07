@@ -101,12 +101,33 @@ export function getNpcPixelY(npc: NpcState): number {
   return npc.sourceTileY * 16 + (npc.targetTileY - npc.sourceTileY) * 16 * t;
 }
 
-/** Find an NPC standing at a specific tile position */
+/** Find an NPC at a specific tile position (checks both current and target tiles for moving NPCs) */
 export function getNpcAtTile(x: number, y: number): NpcState | null {
   for (const npc of npcs) {
-    if (npc.tileX === x && npc.tileY === y && !npc.isMoving) return npc;
+    if (npc.isMoving) {
+      // While moving, match against both source and target tiles
+      if ((npc.tileX === x && npc.tileY === y) ||
+          (npc.targetTileX === x && npc.targetTileY === y)) return npc;
+    } else {
+      if (npc.tileX === x && npc.tileY === y) return npc;
+    }
   }
   return null;
+}
+
+/** Stop an NPC's movement immediately, snapping to the nearest tile */
+export function stopNpcMovement(npc: NpcState): void {
+  if (!npc.isMoving) return;
+  // Snap to whichever tile they're closer to
+  if (npc.moveProgress >= STEP_FRAMES / 2) {
+    npc.tileX = npc.targetTileX;
+    npc.tileY = npc.targetTileY;
+  } else {
+    npc.tileX = npc.sourceTileX;
+    npc.tileY = npc.sourceTileY;
+  }
+  updateOccupant(npc.id, npc.tileX, npc.tileY);
+  npc.isMoving = false;
 }
 
 export { STEP_FRAMES as NPC_STEP_FRAMES };

@@ -4,7 +4,7 @@
 
 import { gameState } from '../../core/state.js';
 import { isJustPressed } from '../../core/input.js';
-import { getNpcAtTile, getNpcs } from '../npc/npc-engine.js';
+import { getNpcAtTile, getNpcs, stopNpcMovement } from '../npc/npc-engine.js';
 import { startDialogue, startLLMDialogue, startSimpleDialogue } from '../dialogue/dialogue-manager.js';
 import { isNpcOnline } from '../llm/llm-router.js';
 import { getHistory } from '../llm/conversation.js';
@@ -82,6 +82,8 @@ export function updateInteractions(): void {
     console.log(`[interact] NPCs:`, allNpcs.map(n => `${n.name}(${n.tileX},${n.tileY} moving=${n.isMoving} conv=${n.inConversation})`).join(', '));
 
     if (npc) {
+      // Stop NPC movement so they snap to a tile and face the player
+      stopNpcMovement(npc);
       console.log(`[interact] Found NPC: ${npc.name} at (${npc.tileX},${npc.tileY}), online=${isNpcOnline(npc.id)}`);
 
       // If the NPC is in a conversation, let the player observe it
