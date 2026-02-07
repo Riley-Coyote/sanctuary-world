@@ -342,3 +342,13 @@ export function getConversationNpcIds(): [string, string] | null {
   if (!activeConversation) return null;
   return [activeConversation.npcA, activeConversation.npcB];
 }
+
+/** Force-end the active conversation immediately (cancels streams, releases NPCs) */
+export function forceEndConversation(): void {
+  if (!activeConversation) return;
+  pendingChunks = [];
+  streamDone = true;
+  activeConversation.isStreaming = false;
+  activeConversation.isActive = false;
+  endConversation();
+}

@@ -4,7 +4,7 @@
 
 import { gameState } from '../../core/state.js';
 import { isJustPressed } from '../../core/input.js';
-import { getNpcAtTile } from '../npc/npc-engine.js';
+import { getNpcAtTile, getNpcs } from '../npc/npc-engine.js';
 import { startDialogue, startLLMDialogue, startSimpleDialogue } from '../dialogue/dialogue-manager.js';
 import { isNpcOnline } from '../llm/llm-router.js';
 import { getHistory } from '../llm/conversation.js';
@@ -12,6 +12,8 @@ import { findActionWarp, executeWarp } from '../interiors/warps.js';
 import { findInteractiveObject, getBookshelfText, getWindowText } from '../interiors/objects.js';
 import { openJournal } from '../journal/journal-ui.js';
 import { openGallery } from '../gallery/gallery-ui.js';
+import { tryEnterObserveMode } from '../npc-chat/observer-ui.js';
+import { isConversationActive } from '../npc-chat/npc-conversation.js';
 
 /** Get the tile coordinates the player is facing */
 function getFacingTile(): { x: number; y: number } {
@@ -70,8 +72,26 @@ export function updateInteractions(): void {
   if (aPressed) {
     const { x, y } = getFacingTile();
 
+    console.log(`[interact] A pressed. Player at (${gameState.player.x},${gameState.player.y}) facing ${gameState.player.facing} → checking tile (${x},${y})`);
+
+    // Check for NPC at facing tile
     const npc = getNpcAtTile(x, y);
+
+    // Debug: log all NPC positions
+    const allNpcs = getNpcs();
+    console.log(`[interact] NPCs:`, allNpcs.map(n => `${n.name}(${n.tileX},${n.tileY} moving=${n.isMoving} conv=${n.inConversation})`).join(', '));
+
     if (npc) {
+      console.log(`[interact] Found NPC: ${npc.name} at (${npc.tileX},${npc.tileY}), online=${isNpcOnline(npc.id)}`);
+
+      // If the NPC is in a conversation, let the player observe it
+      if (npc.inConversation && isConversationActive()) {
+        if (tryEnterObserveMode()) {
+          console.log(`[interact] Entered observe mode for NPC conversation`);
+          return;
+        }
+      }
+
       if (isNpcOnline(npc.id)) {
         // Online: use LLM dialogue with conversation history
         const history = getHistory(npc.id);
@@ -85,6 +105,16 @@ export function updateInteractions(): void {
         startDialogue(npc, lines);
       }
       return;
+    } else {
+      console.log(`[interact] No NPC found at (${x},${y})`);
+    }
+
+    // If no NPC found but there's an active conversation nearby, try to observe
+    if (isConversationActive()) {
+      if (tryEnterObserveMode()) {
+        console.log(`[interact] Entered observe mode (no NPC at facing tile, but conversation nearby)`);
+        return;
+      }
     }
 
     // Check for door warps (A-button on door tile)

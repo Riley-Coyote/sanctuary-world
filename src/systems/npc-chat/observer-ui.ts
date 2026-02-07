@@ -1,18 +1,20 @@
 // ── Observer UI ──
-// When the player walks near two NPCs who are conversing,
-// shows alternating dialogue in the text box. Player can press B to walk away.
+// When the player presses A while adjacent to two conversing NPCs,
+// shows alternating dialogue in the text box. Player can press B to leave.
+// Does NOT auto-trigger — requires explicit A-button interaction.
 
 import { gameState } from '../../core/state.js';
 import { isJustPressed } from '../../core/input.js';
-import { getActiveConversation, getConversationNpcIds } from './npc-conversation.js';
+import { getActiveConversation, getConversationNpcIds, forceEndConversation } from './npc-conversation.js';
 import { getNpcs } from '../npc/npc-engine.js';
 import { renderDialogueBox, resetArrowBlink } from '../dialogue/dialogue-box.js';
 
 // ── Constants ──
 
-const OBSERVE_RANGE = 4; // Tiles from either NPC to trigger observe mode
+const OBSERVE_RANGE = 2; // Must be within 2 tiles of a conversing NPC
 const CHARS_PER_LINE = 34;
 const LINES_PER_PAGE = 2;
+const DISMISS_COOLDOWN = 60; // 1 second before observer can re-trigger after dismissal
 
 // ── State ──
 
@@ -20,6 +22,7 @@ let isObserving = false;
 let displayedExchangeIndex = -1;
 let displayedCharCount = 0;
 let tickCounter = 0;
+let dismissTimer = 0; // Cooldown after dismissal to prevent re-entry
 
 const FRAMES_PER_CHAR = 2; // Typewriter speed for observed text
 
@@ -68,51 +71,60 @@ function isPlayerNearConversation(): boolean {
   return distA <= OBSERVE_RANGE || distB <= OBSERVE_RANGE;
 }
 
+// ── Force close ──
+
+function closeObserver(): void {
+  isObserving = false;
+  displayedExchangeIndex = -1;
+  displayedCharCount = 0;
+  dismissTimer = DISMISS_COOLDOWN;
+  if (gameState.currentScene === 'dialogue') {
+    gameState.currentScene = 'overworld';
+  }
+}
+
 // ── Public API ──
 
-/** Check if player should enter/exit observe mode */
-export function updateObserver(): void {
-  const conv = getActiveConversation();
+/** Try to enter observe mode — called from interactions when A is pressed near conversing NPCs */
+export function tryEnterObserveMode(): boolean {
+  if (isObserving) return false;
+  if (dismissTimer > 0) return false;
 
-  if (!conv || !conv.isActive) {
-    if (isObserving) {
-      isObserving = false;
-      displayedExchangeIndex = -1;
-      if (gameState.currentScene === 'dialogue') {
-        gameState.currentScene = 'overworld';
-      }
-    }
-    return;
+  const conv = getActiveConversation();
+  if (!conv || !conv.isActive) return false;
+  if (!isPlayerNearConversation()) return false;
+
+  isObserving = true;
+  displayedExchangeIndex = Math.max(0, conv.exchanges.length - 1);
+  displayedCharCount = 0;
+  tickCounter = 0;
+  gameState.currentScene = 'dialogue';
+  resetArrowBlink();
+  return true;
+}
+
+/** Update observer mode (call each tick) */
+export function updateObserver(): void {
+  // Count down dismiss cooldown even when not observing
+  if (dismissTimer > 0) {
+    dismissTimer--;
   }
 
-  // Auto-enter observe mode when near
-  if (!isObserving && gameState.currentScene === 'overworld') {
-    if (isPlayerNearConversation()) {
-      isObserving = true;
-      displayedExchangeIndex = Math.max(0, conv.exchanges.length - 1);
-      displayedCharCount = 0;
-      tickCounter = 0;
-      gameState.currentScene = 'dialogue';
-      resetArrowBlink();
+  const conv = getActiveConversation();
+
+  // Conversation ended while observing — exit cleanly
+  if (!conv || !conv.isActive) {
+    if (isObserving) {
+      closeObserver();
     }
     return;
   }
 
   if (!isObserving) return;
 
-  // B to stop observing and walk away
+  // B to stop observing — ALWAYS works, regardless of stream state
   if (isJustPressed('b')) {
-    isObserving = false;
-    displayedExchangeIndex = -1;
-    gameState.currentScene = 'overworld';
-    return;
-  }
-
-  // Walk away ends observation
-  if (!isPlayerNearConversation()) {
-    isObserving = false;
-    displayedExchangeIndex = -1;
-    gameState.currentScene = 'overworld';
+    closeObserver();
     return;
   }
 

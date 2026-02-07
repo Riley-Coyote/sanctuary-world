@@ -101,14 +101,11 @@ function init(): void {
       // Overworld/interior: player moves, check interactions
       if (!isInteriorMap(gameState.currentMapId ?? '')) {
         updateNpcAutonomy();
-        // Check if player should observe an NPC conversation
+        // Tick observer dismiss cooldown (does NOT auto-enter)
         updateObserver();
       }
-      if (gameState.currentScene === 'overworld') {
-        // Only move if observer didn't switch to dialogue
-        updateMovement();
-        updateInteractions();
-      }
+      updateMovement();
+      updateInteractions();
     } else if (gameState.currentScene === 'dialogue') {
       // Check if this is observer mode or regular dialogue
       if (isObserverActive()) {
