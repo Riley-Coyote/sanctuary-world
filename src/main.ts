@@ -13,9 +13,11 @@ import { updateInteractions } from './systems/player/interactions.js';
 import { loadNpcs } from './systems/npc/npc-engine.js';
 import { updateNpcAutonomy } from './systems/npc/npc-autonomy.js';
 import { renderNpcs } from './systems/npc/npc-renderer.js';
-import { updateDialogue, renderDialogue } from './systems/dialogue/dialogue-manager.js';
+import { updateDialogue, renderDialogue, isDialogueActive } from './systems/dialogue/dialogue-manager.js';
 import { updateJournal, renderJournal } from './systems/journal/journal-ui.js';
 import { updateGallery, renderGallery } from './systems/gallery/gallery-ui.js';
+import { updateNpcConversation } from './systems/npc-chat/npc-conversation.js';
+import { updateObserver, renderObserver, isObserverActive } from './systems/npc-chat/observer-ui.js';
 import { registerMap } from './systems/interiors/warps.js';
 import { loadInteriors, isInteriorMap } from './systems/interiors/interior-engine.js';
 import sanctuaryVillageData from './data/maps/sanctuary-village.json';
@@ -79,6 +81,11 @@ function init(): void {
     // Tick tile animations (water waves, etc.)
     tickTileAnimation();
 
+    // Always update NPC-to-NPC conversations (runs in background)
+    if (!isInteriorMap(gameState.currentMapId ?? '')) {
+      updateNpcConversation();
+    }
+
     // Handle transition animation
     if (isTransitioning()) {
       updateTransition();
@@ -94,12 +101,21 @@ function init(): void {
       // Overworld/interior: player moves, check interactions
       if (!isInteriorMap(gameState.currentMapId ?? '')) {
         updateNpcAutonomy();
+        // Check if player should observe an NPC conversation
+        updateObserver();
       }
-      updateMovement();
-      updateInteractions();
+      if (gameState.currentScene === 'overworld') {
+        // Only move if observer didn't switch to dialogue
+        updateMovement();
+        updateInteractions();
+      }
     } else if (gameState.currentScene === 'dialogue') {
-      // Dialogue: typewriter text, A/B input handling
-      updateDialogue();
+      // Check if this is observer mode or regular dialogue
+      if (isObserverActive()) {
+        updateObserver();
+      } else {
+        updateDialogue();
+      }
     } else if (gameState.currentScene === 'journal') {
       updateJournal();
     } else if (gameState.currentScene === 'gallery') {
@@ -127,7 +143,11 @@ function init(): void {
 
     // Overlays
     if (gameState.currentScene === 'dialogue') {
-      renderDialogue(ctx);
+      if (isObserverActive()) {
+        renderObserver(ctx);
+      } else {
+        renderDialogue(ctx);
+      }
     } else if (gameState.currentScene === 'journal') {
       renderJournal(ctx);
     } else if (gameState.currentScene === 'gallery') {

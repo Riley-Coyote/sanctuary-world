@@ -140,6 +140,12 @@ export interface ResidentData {
   personality: string;
 }
 
+export type AutonomyGoal =
+  | { type: 'idle' }
+  | { type: 'visit'; targetNpcId: string; targetX: number; targetY: number }
+  | { type: 'reflect'; targetX: number; targetY: number }
+  | { type: 'return-home' };
+
 export interface NpcState {
   id: string;
   name: string;
@@ -158,6 +164,12 @@ export interface NpcState {
   wanderPattern: 'stationary' | 'local' | 'village';
   wanderCooldown: number;
   stepCount: number;
+  // Autonomy goals
+  currentGoal: AutonomyGoal;
+  goalCooldown: number;
+  // NPC-to-NPC conversation state
+  inConversation: boolean;
+  conversationPartner: string | null;
 }
 
 export interface GameState {
@@ -196,4 +208,27 @@ export interface LLMConfig {
 export interface ConversationMessage {
   role: 'user' | 'assistant';
   content: string;
+}
+
+// ── NPC-to-NPC Conversation Types ──
+
+export interface NpcConversationExchange {
+  speakerId: string;
+  speakerName: string;
+  speakerColor: string;
+  text: string;
+  isComplete: boolean;
+}
+
+export interface NpcConversation {
+  id: string;
+  npcA: string;
+  npcB: string;
+  exchanges: NpcConversationExchange[];
+  currentSpeaker: string;
+  exchangeCount: number;
+  maxExchanges: number;
+  isActive: boolean;
+  isStreaming: boolean;
+  streamBuffer: string;
 }

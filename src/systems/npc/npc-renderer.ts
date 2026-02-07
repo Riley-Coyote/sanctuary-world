@@ -6,6 +6,9 @@ import { getNpcs, getNpcPixelX, getNpcPixelY, NPC_STEP_FRAMES } from './npc-engi
 import { getCameraX, getCameraY } from '../map/map-engine.js';
 import { isNpcOnline } from '../llm/llm-router.js';
 
+// Speech bubble animation counter
+let speechBubbleTimer = 0;
+
 const SPRITE_W = 16;
 const SPRITE_H = 24;
 const TILE_SIZE = 16;
@@ -246,10 +249,36 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, cx: number, y: n
   ctx.fillText(text, cx, y);
 }
 
+/** Draw a small speech bubble icon above an NPC */
+function drawSpeechBubble(ctx: CanvasRenderingContext2D, cx: number, y: number): void {
+  // Animated bob
+  const bob = Math.sin(speechBubbleTimer * 0.08) * 1.5;
+  const by = y + bob;
+
+  // Bubble body (rounded white rectangle)
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(cx - 5, by - 8, 10, 6);
+  // Rounded corners
+  ctx.fillRect(cx - 4, by - 9, 8, 8);
+
+  // Bubble tail
+  ctx.fillRect(cx - 2, by - 2, 2, 2);
+  ctx.fillRect(cx - 1, by, 1, 1);
+
+  // Three dots inside (animated)
+  const dotPhase = Math.floor(speechBubbleTimer / 12) % 3;
+  for (let i = 0; i < 3; i++) {
+    const alpha = (i === dotPhase) ? 1.0 : 0.4;
+    ctx.fillStyle = `rgba(80, 80, 120, ${alpha})`;
+    ctx.fillRect(cx - 3 + i * 3, by - 6, 2, 2);
+  }
+}
+
 /** Render all NPCs on screen */
 export function renderNpcs(ctx: CanvasRenderingContext2D): void {
   const camX = getCameraX();
   const camY = getCameraY();
+  speechBubbleTimer++;
 
   for (const npc of getNpcs()) {
     const sprite = generateNpcSprite(npc.color);
@@ -278,11 +307,17 @@ export function renderNpcs(ctx: CanvasRenderingContext2D): void {
       // Name label above sprite
       drawLabel(ctx, npc.name, screenX + SPRITE_W / 2, screenY - 1);
 
-      // Online/offline status dot above name
-      const dotX = screenX + SPRITE_W / 2 + ctx.measureText(npc.name).width / 2 + 3;
-      const dotY = screenY - 5;
-      ctx.fillStyle = isNpcOnline(npc.id) ? '#40c040' : '#808080';
-      ctx.fillRect(dotX, dotY, 3, 3);
+      // Speech bubble for NPCs in conversation
+      if (npc.inConversation) {
+        drawSpeechBubble(ctx, screenX + SPRITE_W / 2, screenY - 8);
+      } else {
+        // Online/offline status dot above name
+        ctx.font = '5px monospace';
+        const dotX = screenX + SPRITE_W / 2 + ctx.measureText(npc.name).width / 2 + 3;
+        const dotY = screenY - 5;
+        ctx.fillStyle = isNpcOnline(npc.id) ? '#40c040' : '#808080';
+        ctx.fillRect(dotX, dotY, 3, 3);
+      }
     }
   }
 }

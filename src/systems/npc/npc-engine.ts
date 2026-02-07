@@ -1,7 +1,7 @@
 // ── NPC Engine ──
 // Loads resident data, manages NPC runtime state, registers collision
 
-import type { ResidentData, NpcState, Direction } from '../../types/index.js';
+import type { ResidentData, NpcState, Direction, AutonomyGoal } from '../../types/index.js';
 import { registerOccupant, updateOccupant } from '../map/collision.js';
 
 const STEP_FRAMES = 16; // Slightly slower than player (player=12)
@@ -28,6 +28,10 @@ export function loadNpcs(residents: ResidentData[]): void {
     wanderPattern: r.wanderPattern,
     wanderCooldown: 180 + Math.floor(Math.random() * 120), // stagger initial cooldowns
     stepCount: 0,
+    currentGoal: { type: 'idle' } as AutonomyGoal,
+    goalCooldown: 1800 + Math.floor(Math.random() * 1800), // 30-60s staggered
+    inConversation: false,
+    conversationPartner: null,
   }));
 
   // Register all NPCs as collision occupants

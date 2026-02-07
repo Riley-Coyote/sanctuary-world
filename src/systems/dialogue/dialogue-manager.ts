@@ -470,6 +470,10 @@ export function startSimpleDialogue(name: string, color: string, pages: string[]
     wanderPattern: 'stationary',
     wanderCooldown: 0,
     stepCount: 0,
+    currentGoal: { type: 'idle' },
+    goalCooldown: 0,
+    inConversation: false,
+    conversationPartner: null,
   };
   active = {
     npc: fakeNpc,
